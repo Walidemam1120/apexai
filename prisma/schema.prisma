@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  customer
+  seller
+  admin
+}
+
+enum SellerStatus {
+  pending
+  approved
+  rejected
+}
+
+enum ProductStatus {
+  active
+  hidden
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  delivered
+  cancelled
+}
+
+enum PriceType {
+  retail
+  wholesale
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  phone        String?
+  role         Role     @default(customer)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  sellerProfile SellerProfile?
+  sessions      Session[]
+  orders        Order[]         @relation("customerOrders")
+  products      Product[]
+  sellerOrders  SellerOrder[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model SellerProfile {
+  id        String       @id @default(cuid())
+  userId    String       @unique @map("user_id")
+  storeName String       @map("store_name")
+  status    SellerStatus @default(pending)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("seller_profiles")
+}
+
+model Category {
+  id     String @id @default(cuid())
+  nameAr String @map("name_ar")
+  nameEn String @map("name_en")
+  slug   String @unique
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id              String        @id @default(cuid())
+  sellerId        String        @map("seller_id")
+  categoryId      String        @map("category_id")
+  titleAr         String        @map("title_ar")
+  titleEn         String        @map("title_en")
+  description     String
+  retailPrice     Decimal       @map("retail_price") @db.Decimal(10, 2)
+  wholesalePrice  Decimal       @map("wholesale_price") @db.Decimal(10, 2)
+  wholesaleMinQty Int           @map("wholesale_min_qty")
+  stock           Int
+  status          ProductStatus @default(active)
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  seller     User             @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  category   Category         @relation(fields: [categoryId], references: [id])
+  images     ProductImage[]
+  variants   ProductVariant[]
+  orderItems OrderItem[]
+
+  @@index([categoryId])
+  @@index([sellerId])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String @id @default(cuid())
+  productId String @map("product_id")
+  url       String
+  position  Int    @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model ProductVariant {
+  id        String  @id @default(cuid())
+  productId String  @map("product_id")
+  size      String
+  color     String
+  position  Int     @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  customerId    String      @map("customer_id")
+  address       String
+  phone         String
+  total         Decimal     @db.Decimal(10, 2)
+  status        OrderStatus @default(pending)
+  paymentMethod String      @default("cod") @map("payment_method")
+  currency      String      @default("EGP")
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  customer     User          @relation("customerOrders", fields: [customerId], references: [id])
+  sellerOrders SellerOrder[]
+
+  @@index([customerId])
+  @@map("orders")
+}
+
+model SellerOrder {
+  id               String      @id @default(cuid())
+  orderId          String      @map("order_id")
+  sellerId         String      @map("seller_id")
+  subtotal         Decimal     @db.Decimal(10, 2)
+  commissionRate   Decimal     @map("commission_rate") @db.Decimal(5, 2)
+  commissionAmount Decimal     @map("commission_amount") @db.Decimal(10, 2)
+  sellerNet        Decimal     @map("seller_net") @db.Decimal(10, 2)
+  status           OrderStatus @default(pending)
+  createdAt        DateTime    @default(now()) @map("created_at")
+
+  order  Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  seller User        @relation(fields: [sellerId], references: [id])
+  items  OrderItem[]
+
+  @@index([orderId])
+  @@index([sellerId])
+  @@map("seller_orders")
+}
+
+model OrderItem {
+  id            String    @id @default(cuid())
+  sellerOrderId String    @map("seller_order_id")
+  productId     String    @map("product_id")
+  productTitle  String    @map("product_title")
+  size          String
+  color         String
+  qty           Int
+  unitPrice     Decimal   @map("unit_price") @db.Decimal(10, 2)
+  priceType     PriceType @map("price_type")
+  lineTotal     Decimal   @map("line_total") @db.Decimal(10, 2)
+
+  sellerOrder SellerOrder @relation(fields: [sellerOrderId], references: [id], onDelete: Cascade)
+  product     Product     @relation(fields: [productId], references: [id])
+
+  @@index([sellerOrderId])
+  @@map("order_items")
+}
+
+model Setting {
+  key   String @id
+  value String
+
+  @@map("settings")
+}

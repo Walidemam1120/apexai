@@ -1,1 +1,127 @@
-# apexai
+# apexai — clothing marketplace MVP
+
+Multi-vendor clothing marketplace: one catalogue, two storefront sections (retail and wholesale), orders split per seller, commission per seller order, cash on delivery.
+
+Stack: Next.js 15 (App Router, server actions) · TypeScript · Tailwind CSS · PostgreSQL · Prisma · Arabic RTL by default with an English toggle.
+
+---
+
+## 1. Requirements
+
+- Node.js 20+ (built and tested on Node 22)
+- PostgreSQL 14+ (any server will do; a bundled local one is included, see below)
+
+## 2. Run it locally
+
+```bash
+npm install
+
+# a) if you have your own PostgreSQL: put its URL in .env
+cp .env.example .env        # then edit DATABASE_URL
+
+# b) or start the bundled local PostgreSQL (no system install needed)
+npm run db:local            # listens on 127.0.0.1:55432, data in .localdb/
+
+npm run db:migrate          # apply migrations
+npm run db:seed             # demo data (resets marketplace tables)
+
+npm run dev                 # http://localhost:3000
+```
+
+Production build:
+
+```bash
+npm run build && npm run start
+```
+
+Stop the bundled database with `npm run db:local:stop`.
+
+## 3. Demo accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | admin@apexai.test | Admin@12345 |
+| Seller (approved) | seller@apexai.test | Seller@12345 |
+| Seller (approved) | nile@apexai.test | Seller@12345 |
+| Seller (pending) | harir@apexai.test | Seller@12345 |
+| Customer | customer@apexai.test | Customer@12345 |
+| Customer | sara@apexai.test | Customer@12345 |
+
+The seed creates 6 youth-fashion categories, 13 products, and two sample orders (one delivered, one pending across two sellers).
+
+## 4. End-to-end check
+
+```bash
+npm run start            # in one terminal
+npm run e2e              # in another
+```
+
+The script reseeds the database, drives the real UI in headless Chrome, and asserts the database result of every flow. It writes screenshots to `screenshots/`. Set `CHROME_PATH` if Chrome is not at `/usr/bin/google-chrome`, and `RESEED=false` to keep existing data.
+
+## 5. What the app does
+
+**Storefronts**
+- `/` retail section: retail price only, quantity starts at 1.
+- `/wholesale` quantities section: wholesale price and the minimum quantity per product; quantity starts at the minimum.
+- Both sections use the same products and the same cart; search, category filter and sorting work in both.
+
+**Pricing rule (product level, computed on the server)**
+- A cart line is product + size + colour.
+- The quantities of one product are summed across all of its lines. When that total reaches `wholesale_min_qty`, every line of that product is priced at `wholesale_price`; otherwise at `retail_price`.
+- Prices are always recalculated from the database when the order is placed. Nothing price-related is trusted from the browser.
+
+**Orders**
+- One order per checkout, split into one `seller_order` per seller, single address and single cash-on-delivery collection.
+- The commission rate is read from settings (default 7%) and snapshotted onto each seller order at creation, so changing the rate later never rewrites old orders.
+- Cancelling before delivery zeroes the commission and the seller net and puts the stock back.
+- Seller balance = sum of `seller_net` over delivered seller orders only.
+
+**Admin**
+- Approve or reject sellers; a seller cannot add products until approved.
+- Manage categories (delete only when empty).
+- Change order status (pending / confirmed / delivered / cancelled).
+- Change the commission rate.
+- Dashboard: total order value, total commission, open orders, customers, sellers.
+
+**Seller**
+- Dashboard: balance due, net in progress, order count, product count.
+- Products: create/edit with images (uploaded to `public/uploads`), sizes and colours, retail price, wholesale price, minimum quantity, stock; hide a product that already appears in orders.
+- Seller orders: item breakdown, subtotal, commission, net; mark delivered or cancel before delivery.
+
+**Customer**
+- Browse, search, filter, product page with size/colour selection.
+- Cart with the wholesale rule applied, checkout with address and phone, order history.
+
+## 6. Data model (Prisma, PostgreSQL)
+
+`users` · `sessions` · `seller_profiles` · `categories` · `products` · `product_images` · `product_variants` (size + colour, display only) · `orders` · `seller_orders` · `order_items` · `settings`
+
+## 7. Assumptions made
+
+1. Stock is per product, not per size/colour. Ordering decrements product stock; cancelling puts it back.
+2. Currency is EGP and stored per order; no conversion logic.
+3. Cash on delivery only; no online payment and no shipping fee line, so `order.total` is the items total.
+4. No guest checkout — an account is required.
+5. Sizes and colours are display-only variants, defined by the seller as combinations; stock is not tracked per variant.
+6. Email + password auth only (passwords hashed with scrypt, sessions in the database, httpOnly cookie).
+7. Images are stored on local disk under `public/uploads`; swapping in object storage later only changes `src/lib/uploads.ts`.
+8. A seller can mark their own seller order delivered or cancel it before delivery; the admin can change the whole order's status.
+9. Product names carry Arabic and English fields so the language toggle reads naturally.
+10. Deleting a product that already appears in an order hides it instead, to keep order history intact.
+
+## 8. Not built (out of MVP scope)
+
+Online payments, shipping providers, per-variant stock, product reviews, coupons, notifications, seller payout ledger, cancellation after delivery, multi-currency.
+
+## 9. Project layout
+
+```
+prisma/schema.prisma      data model
+prisma/migrations         SQL migrations
+prisma/seed.mjs           demo data
+scripts/local-db.mjs      bundled local PostgreSQL
+scripts/e2e.mjs           end-to-end run + screenshots
+src/app                   routes and server actions
+src/components            UI components
+src/lib                   db, auth, cart, pricing, orders, i18n, uploads
+```
