@@ -1,9 +1,10 @@
 /**
  * Text for the public legal pages (/privacy and /terms, plus their /en twins).
  *
- * Written from what the app actually stores and does. Values the operator must
- * supply are wrapped in square brackets and rendered highlighted, so they are
- * impossible to miss before the app is submitted for listing.
+ * Written from what the app actually stores and does. The operator's name,
+ * address and contact email are filled in for both languages; the renderer
+ * still highlights anything wrapped in square brackets, so a future placeholder
+ * stays impossible to miss before the app is submitted for listing.
  */
 
 export type LegalSection = {
@@ -29,7 +30,7 @@ export const privacy: { ar: LegalDoc; en: LegalDoc } = {
       {
         heading: 'مين بيشغّل apexai',
         paragraphs: [
-          'apexai سوق إلكتروني للملابس بسعر قطاعي وبسعر جملة، بيجمع تجار مستقلين ومشترين في مكان واحد. المشغّل: [اسم المشغّل]، [العنوان]، وللتواصل: [البريد الإلكتروني للتواصل].',
+          'apexai سوق إلكتروني للملابس بسعر قطاعي وبسعر جملة، بيجمع تجار مستقلين ومشترين في مكان واحد. المشغّل: وليد امام، القاهرة، مصر، وللتواصل: tyhamam290@gmail.com.',
         ],
       },
       {
@@ -85,7 +86,7 @@ export const privacy: { ar: LegalDoc; en: LegalDoc } = {
       {
         heading: 'حقوقك',
         paragraphs: [
-          'تقدر تطلب نسخة من بياناتك، أو تصحيحها، أو حذف حسابك، أو الاعتراض على استخدام معيّن، عن طريق [البريد الإلكتروني للتواصل]. بنرد على الطلبات خلال 30 يوم.',
+          'تقدر تطلب نسخة من بياناتك، أو تصحيحها، أو حذف حسابك، أو الاعتراض على استخدام معيّن، عن طريق tyhamam290@gmail.com. بنرد على الطلبات خلال 30 يوم.',
         ],
       },
       {
@@ -108,7 +109,7 @@ export const privacy: { ar: LegalDoc; en: LegalDoc } = {
       },
       {
         heading: 'التواصل',
-        paragraphs: ['لأي سؤال عن الخصوصية: [البريد الإلكتروني للتواصل] — [العنوان].'],
+        paragraphs: ['لأي سؤال عن الخصوصية: tyhamam290@gmail.com — القاهرة، مصر.'],
       },
     ],
   },
@@ -119,7 +120,7 @@ export const privacy: { ar: LegalDoc; en: LegalDoc } = {
       {
         heading: 'Who runs apexai',
         paragraphs: [
-          'apexai is a clothing marketplace with a retail section and a wholesale section, bringing independent sellers and buyers together. Operator: [Operator name], [Postal address], contact: [Contact email].',
+          'apexai is a clothing marketplace with a retail section and a wholesale section, bringing independent sellers and buyers together. Operator: Walid emam, Cairo, Egypt, contact: tyhamam290@gmail.com.',
         ],
       },
       {
@@ -175,7 +176,7 @@ export const privacy: { ar: LegalDoc; en: LegalDoc } = {
       {
         heading: 'Your rights',
         paragraphs: [
-          'You can ask for a copy of your data, ask us to correct it, ask us to delete your account, or object to a particular use, by writing to [Contact email]. We answer within 30 days.',
+          'You can ask for a copy of your data, ask us to correct it, ask us to delete your account, or object to a particular use, by writing to tyhamam290@gmail.com. We answer within 30 days.',
         ],
       },
       {
@@ -198,7 +199,7 @@ export const privacy: { ar: LegalDoc; en: LegalDoc } = {
       },
       {
         heading: 'Contact',
-        paragraphs: ['Privacy questions: [Contact email] — [Postal address].'],
+        paragraphs: ['Privacy questions: tyhamam290@gmail.com — Cairo, Egypt.'],
       },
     ],
   },
@@ -212,7 +213,7 @@ export const terms: { ar: LegalDoc; en: LegalDoc } = {
       {
         heading: 'مين بيشغّل الخدمة',
         paragraphs: [
-          'apexai منصة إلكترونية بتعرض منتجات تجار مستقلين للبيع بالقطاعي وبالجملة. المشغّل: [اسم المشغّل]، [العنوان]، [البريد الإلكتروني للتواصل].',
+          'apexai منصة إلكترونية بتعرض منتجات تجار مستقلين للبيع بالقطاعي وبالجملة. المشغّل: وليد امام، القاهرة، مصر، tyhamam290@gmail.com.',
         ],
       },
       {
@@ -263,7 +264,7 @@ export const terms: { ar: LegalDoc; en: LegalDoc } = {
         bullets: [
           'الطلب ممكن يتلغي قبل التسليم عن طريق التاجر أو الإدارة، ووقتها المخزون بيرجع والعمولة بتتصفّر.',
           'بعد التسليم الطلب بيتقفل ومش ممكن يتلغي من التطبيق.',
-          'الاسترجاع أو الاستبدال مش متاح من داخل التطبيق دلوقتي؛ لأي طلب استرجاع تواصل معنا على [البريد الإلكتروني للتواصل] وهنراجع الطلب مع التاجر.',
+          'الاسترجاع أو الاستبدال مش متاح من داخل التطبيق دلوقتي؛ لأي طلب استرجاع تواصل معنا على tyhamam290@gmail.com وهنراجع الطلب مع التاجر.',
         ],
       },
       {
@@ -296,7 +297,7 @@ export const terms: { ar: LegalDoc; en: LegalDoc } = {
       },
       {
         heading: 'التواصل',
-        paragraphs: ['لأي استفسار: [البريد الإلكتروني للتواصل] — [العنوان].'],
+        paragraphs: ['لأي استفسار: tyhamam290@gmail.com — القاهرة، مصر.'],
       },
     ],
   },
@@ -307,7 +308,7 @@ export const terms: { ar: LegalDoc; en: LegalDoc } = {
       {
         heading: 'Who runs the service',
         paragraphs: [
-          'apexai is an online marketplace that lists products from independent sellers at retail and wholesale prices. Operator: [Operator name], [Postal address], [Contact email].',
+          'apexai is an online marketplace that lists products from independent sellers at retail and wholesale prices. Operator: Walid emam, Cairo, Egypt, tyhamam290@gmail.com.',
         ],
       },
       {
@@ -358,7 +359,7 @@ export const terms: { ar: LegalDoc; en: LegalDoc } = {
         bullets: [
           'An order can be cancelled before delivery by the seller or by the operator; stock is returned and the commission is zeroed.',
           'Once delivered, an order is locked and cannot be cancelled from the app.',
-          'Returns and exchanges are not available inside the app today. For a return, write to [Contact email] and we will review the order with the seller.',
+          'Returns and exchanges are not available inside the app today. For a return, write to tyhamam290@gmail.com and we will review the order with the seller.',
         ],
       },
       {
@@ -391,7 +392,7 @@ export const terms: { ar: LegalDoc; en: LegalDoc } = {
       },
       {
         heading: 'Contact',
-        paragraphs: ['Questions: [Contact email] — [Postal address].'],
+        paragraphs: ['Questions: tyhamam290@gmail.com — Cairo, Egypt.'],
       },
     ],
   },
