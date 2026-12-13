@@ -47,9 +47,25 @@ Stop the bundled database with `npm run db:local:stop`.
 | Customer | customer@apexai.test | Customer@12345 |
 | Customer | sara@apexai.test | Customer@12345 |
 
-The seed creates 6 youth-fashion categories, 13 products, and two sample orders (one delivered, one pending across two sellers).
+The seed creates 6 youth-fashion categories, 12 products, and two sample orders (one delivered, one pending across two sellers).
 
-## 4. End-to-end check
+## 4. Deploy on Vercel (free tier)
+
+Environment variables the app reads:
+
+| Name | Required | What it is |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | PostgreSQL connection string (hosted Postgres) |
+| `SEED_TOKEN` | only for the one-off seed | any long random string; unlocks `/api/seed` |
+| `LOCAL_DB_PORT` | no | used only by `scripts/local-db.mjs` on your own machine |
+
+Vercel settings: framework Next.js, build command `npm run vercel-build` (already in package.json, it runs `prisma generate && prisma migrate deploy && next build`), install command `npm install`. `postinstall` runs `prisma generate` as well.
+
+After the first deploy, open `https://<your-app>.vercel.app/api/seed?token=<SEED_TOKEN>` once in a browser to fill the demo data. It refuses to run if the database already has users, so it cannot wipe anything. Then remove `SEED_TOKEN` and redeploy if you want the endpoint to stop accepting calls.
+
+Free-tier limits worth knowing: the filesystem is read-only, so seller image uploads fail there (seeded images are in the repo and work). Use a storage bucket later; only `src/lib/uploads.ts` changes. Free Postgres providers pause or expire idle databases, so a demo can sleep.
+
+## 5. End-to-end check
 
 ```bash
 npm run start            # in one terminal
@@ -58,7 +74,7 @@ npm run e2e              # in another
 
 The script reseeds the database, drives the real UI in headless Chrome, and asserts the database result of every flow. It writes screenshots to `screenshots/`. Set `CHROME_PATH` if Chrome is not at `/usr/bin/google-chrome`, and `RESEED=false` to keep existing data.
 
-## 5. What the app does
+## 6. What the app does
 
 **Storefronts**
 - `/` retail section: retail price only, quantity starts at 1.
@@ -92,11 +108,11 @@ The script reseeds the database, drives the real UI in headless Chrome, and asse
 - Browse, search, filter, product page with size/colour selection.
 - Cart with the wholesale rule applied, checkout with address and phone, order history.
 
-## 6. Data model (Prisma, PostgreSQL)
+## 7. Data model (Prisma, PostgreSQL)
 
 `users` · `sessions` · `seller_profiles` · `categories` · `products` · `product_images` · `product_variants` (size + colour, display only) · `orders` · `seller_orders` · `order_items` · `settings`
 
-## 7. Assumptions made
+## 8. Assumptions made
 
 1. Stock is per product, not per size/colour. Ordering decrements product stock; cancelling puts it back.
 2. Currency is EGP and stored per order; no conversion logic.
@@ -109,11 +125,11 @@ The script reseeds the database, drives the real UI in headless Chrome, and asse
 9. Product names carry Arabic and English fields so the language toggle reads naturally.
 10. Deleting a product that already appears in an order hides it instead, to keep order history intact.
 
-## 8. Not built (out of MVP scope)
+## 9. Not built (out of MVP scope)
 
 Online payments, shipping providers, per-variant stock, product reviews, coupons, notifications, seller payout ledger, cancellation after delivery, multi-currency.
 
-## 9. Project layout
+## 10. Project layout
 
 ```
 prisma/schema.prisma      data model

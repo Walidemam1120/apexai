@@ -5,8 +5,6 @@
 import { PrismaClient } from '@prisma/client';
 import { randomBytes, scryptSync } from 'node:crypto';
 
-const prisma = new PrismaClient();
-
 function hashPassword(password) {
   const salt = randomBytes(16).toString('hex');
   const hash = scryptSync(password, salt, 64).toString('hex');
@@ -15,7 +13,12 @@ function hashPassword(password) {
 
 const D = (value) => value;
 
-async function main() {
+/**
+ * Fills the database with demo content. Imported by the /api/seed route so a
+ * fresh deployment can be seeded from a browser, and run directly by
+ * `npm run db:seed`.
+ */
+export async function seedDatabase(prisma = new PrismaClient()) {
   console.log('clearing demo data...');
   await prisma.orderItem.deleteMany();
   await prisma.sellerOrder.deleteMany();
@@ -362,11 +365,14 @@ async function main() {
   console.log('sara@apexai.test / Customer@12345');
 }
 
-main()
-  .catch((error) => {
-    console.error(error);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+if (process.argv[1] && process.argv[1].endsWith('seed.mjs')) {
+  const client = new PrismaClient();
+  seedDatabase(client)
+    .catch((error) => {
+      console.error(error);
+      process.exit(1);
+    })
+    .finally(async () => {
+      await client.$disconnect();
+    });
+}
