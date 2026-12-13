@@ -57,6 +57,9 @@ Environment variables the app reads:
 | --- | --- | --- |
 | `DATABASE_URL` | yes | PostgreSQL connection string (hosted Postgres) |
 | `SEED_TOKEN` | only for the one-off seed | any long random string; unlocks `/api/seed` |
+| `PI_API_KEY` | no | Pi Server API Key. Set it to switch on Pi sign-in and the Pi Testnet payment button; leave it empty to keep both hidden. |
+| `PI_SANDBOX` | no | `true` runs the Pi SDK in sandbox mode (sandbox.minepi.com). Default `false`. |
+| `PI_PAYMENT_AMOUNT` | no | Pi amount charged by the Testnet payment button. Default `0.01`. |
 | `LOCAL_DB_PORT` | no | used only by `scripts/local-db.mjs` on your own machine |
 
 Vercel settings: framework Next.js, build command `npm run vercel-build` (already in package.json, it runs `prisma generate && prisma migrate deploy && next build`), install command `npm install`. `postinstall` runs `prisma generate` as well.
@@ -116,7 +119,7 @@ The script reseeds the database, drives the real UI in headless Chrome, and asse
 
 1. Stock is per product, not per size/colour. Ordering decrements product stock; cancelling puts it back.
 2. Currency is EGP and stored per order; no conversion logic.
-3. Cash on delivery only; no online payment and no shipping fee line, so `order.total` is the items total.
+3. Cash on delivery is the only checkout option. The Pi Testnet payment lives on the order page, is a separate test payment, and changes neither prices nor currency.
 4. No guest checkout — an account is required.
 5. Sizes and colours are display-only variants, defined by the seller as combinations; stock is not tracked per variant.
 6. Email + password auth only (passwords hashed with scrypt, sessions in the database, httpOnly cookie).
@@ -127,7 +130,7 @@ The script reseeds the database, drives the real UI in headless Chrome, and asse
 
 ## 9. Not built (out of MVP scope)
 
-Online payments, shipping providers, per-variant stock, product reviews, coupons, notifications, seller payout ledger, cancellation after delivery, multi-currency.
+Online payments beyond the Pi Testnet flow, shipping providers, per-variant stock, product reviews, coupons, notifications, seller payout ledger, cancellation after delivery, multi-currency.
 
 ## 10. Project layout
 
@@ -139,5 +142,22 @@ scripts/local-db.mjs      bundled local PostgreSQL
 scripts/e2e.mjs           end-to-end run + screenshots
 src/app                   routes and server actions
 src/components            UI components
-src/lib                   db, auth, cart, pricing, orders, i18n, uploads
+src/lib                   db, auth, cart, pricing, orders, i18n, uploads, pi
 ```
+
+## 11. Pi Network (Testnet)
+
+The app runs as a Pi app: Pi sign-in plus one Testnet payment flow. Both are off unless `PI_API_KEY` is set.
+
+**Sign in with Pi.** The login and register pages load the Pi SDK (`https://sdk.minepi.com/pi-sdk.js`), call `Pi.init()` then `Pi.authenticate(['username', 'payments'])`, and post the access token to `POST /api/pi/auth`. That route verifies the token against `GET https://api.minepi.com/v2/me` with the app's API key, finds or creates the local user by Pi uid, and opens the same session cookie email/password login uses. The client-side Pi user object is never trusted. Pi accounts get a synthetic address (`pi-<uid>@pi.invalid`) and a password hash that can never match, so email/password login is unaffected.
+
+**Testnet payment on an order.** After placing an order, the order page shows a "Pay with Pi (Testnet)" button for the customer, the order is unpaid, not cancelled and not delivered. It calls `Pi.createPayment({ amount, memo, metadata: { orderId } })`, and the server does the two calls Pi requires:
+
+- `POST /api/pi/payments/approve` checks the payment with `GET /payments/{id}` (order id in metadata, Pi uid, direction, amount), then calls `POST /payments/{id}/approve`.
+- `POST /api/pi/payments/complete` calls `POST /payments/{id}/complete` with the txid, and marks the order paid (`paid_at`, `payment_method = 'pi'`, `pi_payment_id`, `pi_txid`) only when Pi reports the payment complete and the transaction verified.
+- `POST /api/pi/payments/incomplete` finishes a payment the SDK reports as incomplete (approve and complete), then marks the order paid if it verifies.
+
+Amount, memo and metadata are the only things the Pi payment carries. Order totals, currency (EGP), the wholesale rule and the commission rule are untouched; the Pi payment is a separate Testnet test charge (`PI_PAYMENT_AMOUNT`, default 0.01 π) and does not change `order.total`.
+
+The API key stays server-side: it is read from `process.env.PI_API_KEY`, sent only to `api.minepi.com` as the `Key` header, and never logged, returned in a response or shipped to the browser.
+

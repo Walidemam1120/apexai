@@ -158,7 +158,27 @@ try {
   check('wholesale cards show the minimum quantity', wholesaleHome.includes('أقل كمية'));
   await shot(anon, '04-wholesale-store', true);
 
-  // ---------- 3. shopper: retail line + wholesale line ----------
+  // ---------- 3. Pi integration: hidden unless PI_API_KEY is set ----------
+  const piConfigured = Boolean((process.env.PI_API_KEY ?? '').trim());
+  await goto(anon, '/login');
+  const anonLogin = await bodyText(anon);
+  const piAuthStatus = await anon.evaluate(async () => {
+    const response = await fetch('/api/pi/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken: 'not-a-real-token' }),
+    });
+    return response.status;
+  });
+  if (piConfigured) {
+    check('Pi sign-in button renders when PI_API_KEY is set', anonLogin.includes('الدخول بحساب Pi'));
+    check('Pi auth refuses a token Pi does not confirm', piAuthStatus === 401, String(piAuthStatus));
+  } else {
+    check('Pi sign-in is hidden when PI_API_KEY is unset', !anonLogin.includes('الدخول بحساب Pi'));
+    check('Pi auth endpoint is disabled without PI_API_KEY', piAuthStatus === 503, String(piAuthStatus));
+  }
+
+  // ---------- 4. shopper: retail line + wholesale line ----------
   const tee = await prisma.product.findFirst({ where: { titleAr: 'تيشيرت أوفرسايز أبيض' } });
   const jacket = await prisma.product.findFirst({ where: { titleAr: 'جاكيت بيج خفيف' } });
 
@@ -186,7 +206,7 @@ try {
   check('cart total is 2,150 (890 retail + 6×210 wholesale)', cart.includes('2,150'), '');
   await shot(shopper, '06-cart', true);
 
-  // ---------- 4. checkout ----------
+  // ---------- 5. checkout ----------
   await goto(shopper, '/checkout');
   await shopper.type('textarea[name=address]', '٢٤ شارع الثورة، مصر الجديدة، القاهرة');
   await shopper.$eval('input[name=phone]', (el) => {
@@ -225,8 +245,13 @@ try {
   check('order phone stored exactly once', order.phone === '01154418976', order.phone);
   check('order page shows the phone once', (orderText.match(/01154418976/g) || []).length === 1);
   check('tee stock decremented by 6', (await prisma.product.findUnique({ where: { id: tee.id } })).stock === 108);
+  check(
+    piConfigured ? 'order page offers the Pi Testnet payment' : 'order page shows no Pi payment button without PI_API_KEY',
+    piConfigured ? orderText.includes('ادفع بـ Pi') : !orderText.includes('ادفع بـ Pi'),
+  );
+  check('a cash-on-delivery order is never marked paid', order.paidAt === null && order.piPaymentId === null);
 
-  // ---------- 5. admin ----------
+  // ---------- 6. admin ----------
   await login(admin, 'admin@apexai.test', 'Admin@12345', '/admin');
   await shot(admin, '09-admin-dashboard', true);
 
@@ -254,7 +279,7 @@ try {
   check('existing order keeps its 7% snapshot', Number(snapshot.commissionRate) === 7, String(snapshot.commissionRate));
   await shot(admin, '11-admin-settings', false);
 
-  // ---------- 6. seller ----------
+  // ---------- 7. seller ----------
   await login(seller, 'nile@apexai.test', 'Seller@12345', '/seller');
   let sellerText = await bodyText(seller);
   check('seller balance shows the delivered seed order (1,171.80)', sellerText.includes('1,171.80'));
@@ -273,7 +298,7 @@ try {
   check('balance doubled after delivering the new order (2,343.60)', sellerText.includes('2,343.60'));
   await shot(seller, '14-seller-dashboard-after', true);
 
-  // ---------- 7. English ----------
+  // ---------- 8. English ----------
   await goto(anon, '/');
   await anon.evaluate(() => {
     const form = [...document.querySelectorAll('header form')].find((f) => (f.textContent || '').includes('English'));

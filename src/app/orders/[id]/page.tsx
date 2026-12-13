@@ -4,7 +4,9 @@ import { prisma } from '@/lib/db';
 import { getI18n, pick } from '@/lib/i18n';
 import { money, percent } from '@/lib/money';
 import { requireUser } from '@/lib/auth';
+import { piConfig } from '@/lib/pi';
 import StatusBadge from '@/components/StatusBadge';
+import PiPayButton from '@/components/PiPayButton';
 
 export default async function OrderPage({
   params,
@@ -40,6 +42,14 @@ export default async function OrderPage({
   const visibleSellerOrders = isSellerInOrder && !isAdmin && !isOwner
     ? order.sellerOrders.filter((sellerOrder) => sellerOrder.sellerId === user.id)
     : order.sellerOrders;
+
+  const pi = piConfig();
+  const canPayWithPi =
+    pi.enabled &&
+    isOwner &&
+    !order.paidAt &&
+    order.status !== 'cancelled' &&
+    order.status !== 'delivered';
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -78,7 +88,12 @@ export default async function OrderPage({
           </div>
           <div>
             <div className="text-[11px] font-bold text-ink-400">{t('payment_method')}</div>
-            <div className="mt-0.5 text-ink-800">{t('cod')}</div>
+            <div className="mt-0.5 text-ink-800">{order.paymentMethod === 'pi' ? t('pi_payment') : t('cod')}</div>
+            {order.paidAt && (
+              <div className="mt-0.5 text-[11px] font-bold text-emerald-700">
+                {t('pi_paid_at')} · {order.paidAt.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')}
+              </div>
+            )}
           </div>
           <div>
             <div className="text-[11px] font-bold text-ink-400">{t('customer_name')}</div>
@@ -86,6 +101,32 @@ export default async function OrderPage({
           </div>
         </div>
       </div>
+
+      {canPayWithPi && (
+        <div className="card mt-5 p-5">
+          <h2 className="text-sm font-extrabold text-ink-900">{t('pi_payment')}</h2>
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-400">{t('pi_pay_note')}</p>
+          <div className="mt-3 flex items-center justify-between rounded-xl bg-ink-50 px-3.5 py-2.5 text-sm font-bold text-ink-800">
+            <span>{t('pi_payment')}</span>
+            <span>{pi.paymentAmount} π</span>
+          </div>
+          <div className="mt-3">
+            <PiPayButton
+              orderId={order.id}
+              amount={pi.paymentAmount}
+              sandbox={pi.sandbox}
+              labels={{
+                cta: t('pi_pay_cta'),
+                working: t('pi_pay_working'),
+                error: t('pi_pay_error'),
+                cancelled: t('pi_pay_cancelled'),
+                memo: `${t('brand')} order #${order.id.slice(-8).toUpperCase()} (Testnet)`,
+                hint: t('pi_browser_hint'),
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="mt-5 space-y-4">
         {visibleSellerOrders.map((sellerOrder) => (

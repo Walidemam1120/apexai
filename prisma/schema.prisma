@@ -42,6 +42,7 @@ model User {
   email        String   @unique
   passwordHash String   @map("password_hash")
   phone        String?
+  piUid        String?  @unique @map("pi_uid")
   role         Role     @default(customer)
   createdAt    DateTime @default(now()) @map("created_at")
 
@@ -149,6 +150,9 @@ model Order {
   status        OrderStatus @default(pending)
   paymentMethod String      @default("cod") @map("payment_method")
   currency      String      @default("EGP")
+  paidAt        DateTime?   @map("paid_at")
+  piPaymentId   String?     @unique @map("pi_payment_id")
+  piTxid        String?     @map("pi_txid")
   createdAt     DateTime    @default(now()) @map("created_at")
 
   customer     User          @relation("customerOrders", fields: [customerId], references: [id])
