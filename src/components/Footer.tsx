@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getI18n } from '@/lib/i18n';
 
 export default async function Footer() {
@@ -9,7 +10,15 @@ export default async function Footer() {
           <span className="text-base font-black text-ink-900">apexai</span>
           <span className="text-xs">{t('tagline')}</span>
         </div>
-        <p className="text-xs">{t('footer_note')}</p>
+        <div className="flex flex-wrap items-center gap-4 text-xs">
+          <Link href="/privacy" className="font-bold text-ink-500 hover:text-ink-900">
+            {t('nav_privacy')}
+          </Link>
+          <Link href="/terms" className="font-bold text-ink-500 hover:text-ink-900">
+            {t('nav_terms')}
+          </Link>
+          <p>{t('footer_note')}</p>
+        </div>
       </div>
     </footer>
   );

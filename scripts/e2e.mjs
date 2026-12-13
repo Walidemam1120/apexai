@@ -310,6 +310,25 @@ try {
   check('English toggle renders LTR copy', english.includes('Retail section') && english.includes('Wholesale'));
   await shot(anon, '15-retail-store-en', true);
 
+  // ---------- 9. public legal pages ----------
+  await goto(anon, '/privacy');
+  const privacyText = await bodyText(anon);
+  check('privacy page is public and in Arabic', privacyText.includes('سياسة الخصوصية') && privacyText.includes('الكوكيز'));
+  await goto(anon, '/privacy/en');
+  check('English privacy page renders LTR', (await bodyText(anon)).includes('Privacy Policy'));
+  await goto(anon, '/terms');
+  const termsText = await bodyText(anon);
+  check('terms page is public and in Arabic', termsText.includes('شروط الاستخدام') && termsText.includes('7%'));
+  await goto(anon, '/terms/en');
+  check('English terms page renders', (await bodyText(anon)).includes('Terms of Service'));
+  await goto(anon, '/');
+  const footerLinks = await anon.evaluate(() => [...document.querySelectorAll('footer a')].map((a) => a.getAttribute('href')));
+  check(
+    'footer links to privacy and terms on every page',
+    footerLinks.includes('/privacy') && footerLinks.includes('/terms'),
+    footerLinks.join(' '),
+  );
+
   const failed = results.filter((result) => !result.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
   if (failed.length) console.log('failed:', failed.map((f) => f.name).join(', '));

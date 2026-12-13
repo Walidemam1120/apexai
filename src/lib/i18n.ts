@@ -119,6 +119,8 @@ const ar = {
   pi_pay_note: 'دفعة تجريبية على Testnet. مبلغ الطلب بالجنيه المصري زي ما هو.',
   pi_paid_at: 'مدفوع بـ Pi',
   pi_browser_hint: 'الزرار بيشتغل جوه Pi Browser. لو مفيش حاجة فتحت، افتح التطبيق من Pi Browser.',
+  nav_privacy: 'سياسة الخصوصية',
+  nav_terms: 'شروط الاستخدام',
   seller_dashboard: 'لوحة التاجر',
   seller_products: 'منتجاتي',
   seller_orders: 'طلبات التجار',
@@ -307,6 +309,8 @@ const en: typeof ar = {
   pi_pay_note: 'Testnet test payment. The order total in EGP stays the same.',
   pi_paid_at: 'Paid with Pi',
   pi_browser_hint: 'This works inside Pi Browser. If nothing opened, open the app in Pi Browser.',
+  nav_privacy: 'Privacy',
+  nav_terms: 'Terms',
 
   seller_dashboard: 'Seller dashboard',
   seller_products: 'My products',

@@ -111,6 +111,9 @@ The script reseeds the database, drives the real UI in headless Chrome, and asse
 - Browse, search, filter, product page with size/colour selection.
 - Cart with the wholesale rule applied, checkout with address and phone, order history.
 
+**Public pages**
+- `/privacy` and `/terms` in Arabic, with English versions at `/privacy/en` and `/terms/en`; linked from the footer and open without signing in. Text in square brackets is a placeholder the operator must fill in.
+
 ## 7. Data model (Prisma, PostgreSQL)
 
 `users` · `sessions` · `seller_profiles` · `categories` · `products` · `product_images` · `product_variants` (size + colour, display only) · `orders` · `seller_orders` · `order_items` · `settings`
