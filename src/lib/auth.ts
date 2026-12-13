@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { randomBytes } from 'node:crypto';
 import { prisma } from './db';
+import { APP_COOKIE_OPTIONS } from './cookies';
 import type { Role } from '@prisma/client';
 
 export const SESSION_COOKIE = 'apexai_session';
@@ -23,8 +24,8 @@ export async function createSession(userId: string) {
   await prisma.session.create({ data: { id, userId, expiresAt } });
   const store = await cookies();
   store.set(SESSION_COOKIE, id, {
+    ...APP_COOKIE_OPTIONS,
     httpOnly: true,
-    sameSite: 'lax',
     path: '/',
     expires: expiresAt,
   });

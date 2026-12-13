@@ -164,3 +164,5 @@ Amount, memo and metadata are the only things the Pi payment carries. Order tota
 
 The API key stays server-side: it is read from `process.env.PI_API_KEY`, sent only to `api.minepi.com` as the `Key` header, and never logged, returned in a response or shipped to the browser.
 
+A Pi app is opened inside a cross-origin iframe on `<app>.pinet.com`, so the session, cart and language cookies are set with `SameSite=None; Secure; Partitioned` (`src/lib/cookies.ts`). With `SameSite=Lax` the browser dropped them in that embedding: the cart looked empty right after adding to it, and sign-in did not stick.
+

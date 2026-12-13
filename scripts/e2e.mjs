@@ -8,6 +8,7 @@
  * Run: npm run e2e
  */
 import { readFileSync, mkdirSync } from 'node:fs';
+import http from 'node:http';
 import { execSync } from 'node:child_process';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
@@ -328,6 +329,38 @@ try {
     footerLinks.includes('/privacy') && footerLinks.includes('/terms'),
     footerLinks.join(' '),
   );
+
+  // ---------- 10. embedded in a cross-site iframe (Pi Browser / PiNet) ----------
+  const wrapper = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(
+      '<!doctype html><html><body style="margin:0"><iframe src="' + BASE + '/" style="border:0;width:100vw;height:100vh"></iframe></body></html>',
+    );
+  });
+  await new Promise((resolve) => wrapper.listen(3101, '127.0.0.1', resolve));
+  try {
+    const embedded = await newPage();
+    await embedded.goto('http://localhost:3101/', { waitUntil: 'networkidle0', timeout: 30000 });
+    await wait(1500);
+    const frame = embedded.frames().find((candidate) => candidate.url().startsWith(BASE));
+    check('app loads inside a cross-site iframe', Boolean(frame));
+    if (frame) {
+      await frame.evaluate((id) => {
+        window.location.href = '/product/' + id;
+      }, tee.id);
+      await wait(2500);
+      await frame.evaluate(() => document.querySelector('main form').requestSubmit());
+      await wait(3000);
+      await frame.evaluate(() => {
+        window.location.href = '/cart';
+      });
+      await wait(2500);
+      const embeddedCart = await frame.evaluate(() => document.body.innerText);
+      check('cart survives inside the cross-site iframe', !embeddedCart.includes('السلة فاضية'));
+    }
+  } finally {
+    wrapper.close();
+  }
 
   const failed = results.filter((result) => !result.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);

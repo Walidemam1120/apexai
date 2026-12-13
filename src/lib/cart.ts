@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { APP_COOKIE_OPTIONS } from './cookies';
 
 export const CART_COOKIE = 'apexai_cart';
 const MAX_LINES = 40;
@@ -37,8 +38,8 @@ export async function writeCart(lines: CartLine[]) {
   const store = await cookies();
   const payload = encodeURIComponent(JSON.stringify(normalize(lines)));
   store.set(CART_COOKIE, payload, {
+    ...APP_COOKIE_OPTIONS,
     httpOnly: true,
-    sameSite: 'lax',
     path: '/',
     maxAge: 60 * 60 * 24 * 30,
   });
