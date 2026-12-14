@@ -43,6 +43,7 @@ async function shot(p, name) {
 if (MODE === 'deployed') {
   const BASE = process.env.BASE_URL;
   if (!BASE) throw new Error('BASE_URL required');
+  const skipLogin = process.env.SKIP_LOGIN === '1';
   const pages = [
     ['home-ar', '/', 'ar'],
     ['home-en', '/', 'en'],
@@ -52,6 +53,7 @@ if (MODE === 'deployed') {
   ];
   for (const [viewportName, viewport] of [['phone', PHONE], ['desktop', DESK]]) {
     for (const [name, url, lang] of pages) {
+      if (skipLogin && name.startsWith('login')) continue;
       const p = await open(BASE, viewport, lang);
       await go(p, BASE, url);
       await shot(p, `pi-listing-${name}-${viewportName}`);
@@ -60,6 +62,18 @@ if (MODE === 'deployed') {
           const a = [...document.querySelectorAll('a[href*="/product/"]')][0];
           return a ? a.getAttribute('href') : null;
         });
+        // A frame of the catalogue itself, so the listing set shows the grid.
+        await p.evaluate(() => {
+          const card = document.querySelector('a[href*="/product/"]');
+          const section = card && card.closest('section');
+          const heading = section && section.querySelector('h2');
+          const anchor = heading || card;
+          if (!anchor) return;
+          const top = anchor.getBoundingClientRect().top + window.scrollY;
+          window.scrollTo(0, Math.max(0, top - 110));
+        });
+        await wait(700);
+        await shot(p, `pi-listing-catalog-${lang === 'en' ? 'en' : 'ar'}-${viewportName}`);
         if (href) {
           await go(p, BASE, href);
           await shot(p, `pi-listing-product-${lang === 'en' ? 'en' : 'ar'}-${viewportName}`);
