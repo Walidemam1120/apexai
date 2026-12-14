@@ -4,6 +4,7 @@
  */
 import { PrismaClient } from '@prisma/client';
 import { randomBytes, scryptSync } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 function hashPassword(password) {
   const salt = randomBytes(16).toString('hex');
@@ -12,6 +13,25 @@ function hashPassword(password) {
 }
 
 const D = (value) => value;
+
+/**
+ * Password for every demo account. Comes from the environment so the repository
+ * never carries a working password; with DEMO_PASSWORD unset (local dev only)
+ * a random one is generated and written to .localdb/demo-credentials.txt.
+ */
+const DEMO_PASSWORD = (process.env.DEMO_PASSWORD ?? '').trim() || randomBytes(12).toString('base64url');
+const demoGenerated = !(process.env.DEMO_PASSWORD ?? '').trim();
+
+function writeDemoCredentials() {
+  if (!demoGenerated) return;
+  try {
+    mkdirSync('.localdb', { recursive: true });
+    writeFileSync('.localdb/demo-credentials.txt', `DEMO_PASSWORD=${DEMO_PASSWORD}\n`, { mode: 0o600 });
+    console.log('demo password written to .localdb/demo-credentials.txt');
+  } catch {
+    console.log('demo password generated but could not be written to .localdb (read-only filesystem)');
+  }
+}
 
 /**
  * Fills the database with demo content. Imported by the /api/seed route so a
@@ -53,7 +73,7 @@ export async function seedDatabase(prisma = new PrismaClient()) {
     data: {
       name: 'إدارة apexai',
       email: 'admin@apexai.test',
-      passwordHash: hashPassword('Admin@12345'),
+      passwordHash: hashPassword(DEMO_PASSWORD),
       phone: '01000000000',
       role: 'admin',
     },
@@ -63,7 +83,7 @@ export async function seedDatabase(prisma = new PrismaClient()) {
     data: {
       name: 'هدى الشربيني',
       email: 'seller@apexai.test',
-      passwordHash: hashPassword('Seller@12345'),
+      passwordHash: hashPassword(DEMO_PASSWORD),
       phone: '01011112222',
       role: 'seller',
       sellerProfile: { create: { storeName: 'بيت الأناقة', status: 'approved' } },
@@ -74,7 +94,7 @@ export async function seedDatabase(prisma = new PrismaClient()) {
     data: {
       name: 'كريم عبد الله',
       email: 'nile@apexai.test',
-      passwordHash: hashPassword('Seller@12345'),
+      passwordHash: hashPassword(DEMO_PASSWORD),
       phone: '01033334444',
       role: 'seller',
       sellerProfile: { create: { storeName: 'أزياء النيل', status: 'approved' } },
@@ -85,7 +105,7 @@ export async function seedDatabase(prisma = new PrismaClient()) {
     data: {
       name: 'منى فتحي',
       email: 'harir@apexai.test',
-      passwordHash: hashPassword('Seller@12345'),
+      passwordHash: hashPassword(DEMO_PASSWORD),
       phone: '01055556666',
       role: 'seller',
       sellerProfile: { create: { storeName: 'متجر الحرير', status: 'pending' } },
@@ -96,8 +116,8 @@ export async function seedDatabase(prisma = new PrismaClient()) {
     data: {
       name: 'وليد امام',
       email: 'customer@apexai.test',
-      passwordHash: hashPassword('Customer@12345'),
-      phone: '01154418976',
+      passwordHash: hashPassword(DEMO_PASSWORD),
+      phone: '01000000001',
       role: 'customer',
     },
   });
@@ -106,7 +126,7 @@ export async function seedDatabase(prisma = new PrismaClient()) {
     data: {
       name: 'سارة منصور',
       email: 'sara@apexai.test',
-      passwordHash: hashPassword('Customer@12345'),
+      passwordHash: hashPassword(DEMO_PASSWORD),
       phone: '01277778888',
       role: 'customer',
     },
@@ -236,7 +256,7 @@ export async function seedDatabase(prisma = new PrismaClient()) {
     data: {
       customerId: customer.id,
       address: '١٢ شارع مصطفى النحاس، مدينة نصر، القاهرة',
-      phone: '01154418976',
+      phone: '01000000001',
       total: 1260,
       status: 'delivered',
       paymentMethod: 'cod',
@@ -357,12 +377,8 @@ export async function seedDatabase(prisma = new PrismaClient()) {
     sellerOrders: await prisma.sellerOrder.count(),
   };
   console.log('seed done', counts);
-  console.log('admin@apexai.test / Admin@12345');
-  console.log('seller@apexai.test / Seller@12345  (approved)');
-  console.log('nile@apexai.test / Seller@12345    (approved)');
-  console.log('harir@apexai.test / Seller@12345   (pending approval)');
-  console.log('customer@apexai.test / Customer@12345');
-  console.log('sara@apexai.test / Customer@12345');
+  console.log('accounts: admin@ / seller@ / nile@ / harir@ / customer@ / sara@apexai.test');
+  writeDemoCredentials();
 }
 
 if (process.argv[1] && process.argv[1].endsWith('seed.mjs')) {

@@ -38,14 +38,19 @@ Stop the bundled database with `npm run db:local:stop`.
 
 ## 3. Demo accounts
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | admin@apexai.test | Admin@12345 |
-| Seller (approved) | seller@apexai.test | Seller@12345 |
-| Seller (approved) | nile@apexai.test | Seller@12345 |
-| Seller (pending) | harir@apexai.test | Seller@12345 |
-| Customer | customer@apexai.test | Customer@12345 |
-| Customer | sara@apexai.test | Customer@12345 |
+The seed creates the accounts below. Their password is `DEMO_PASSWORD` when that
+variable is set; otherwise the seed generates a random one and writes it to
+`.localdb/demo-credentials.txt` (git-ignored). No working password lives in this
+repository, so a public clone never opens a public deployment.
+
+| Role | Email |
+| --- | --- |
+| Admin | admin@apexai.test |
+| Seller (approved) | seller@apexai.test |
+| Seller (approved) | nile@apexai.test |
+| Seller (pending) | harir@apexai.test |
+| Customer | customer@apexai.test |
+| Customer | sara@apexai.test |
 
 The seed creates 6 youth-fashion categories, 12 products, and two sample orders (one delivered, one pending across two sellers).
 
@@ -56,6 +61,7 @@ Environment variables the app reads:
 | Name | Required | What it is |
 | --- | --- | --- |
 | `DATABASE_URL` | yes | PostgreSQL connection string (hosted Postgres) |
+| `DEMO_PASSWORD` | yes, when seeding a deployment | password for the demo accounts the seed creates. Unset locally, the seed generates one and writes `.localdb/demo-credentials.txt`; on a deployment, unset means you never learn it |
 | `SEED_TOKEN` | only for the one-off seed | any long random string; unlocks `/api/seed` |
 | `PI_API_KEY` | no | Pi Server API Key. Set it to switch on Pi sign-in and the Pi Testnet payment button; leave it empty to keep both hidden. |
 | `PI_SANDBOX` | no | `true` runs the Pi SDK in sandbox mode (sandbox.minepi.com). Default `false`. |

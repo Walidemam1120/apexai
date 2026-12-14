@@ -14,6 +14,19 @@ import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { PrismaClient } from '@prisma/client';
 
+// The demo password is never in the repo: DEMO_PASSWORD (from the environment or
+// .env), or the value the seed wrote to .localdb/demo-credentials.txt locally.
+function demoPassword() {
+  const fromEnv = (process.env.DEMO_PASSWORD ?? '').trim();
+  if (fromEnv) return fromEnv;
+  try {
+    const line = readFileSync('.localdb/demo-credentials.txt', 'utf8').trim();
+    return line.split('=').slice(1).join('=').trim();
+  } catch {
+    return '';
+  }
+}
+
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:3000';
 const SHOTS = path.join(process.cwd(), 'screenshots');
 mkdirSync(SHOTS, { recursive: true });
@@ -183,7 +196,7 @@ try {
   const tee = await prisma.product.findFirst({ where: { titleAr: 'تيشيرت أوفرسايز أبيض' } });
   const jacket = await prisma.product.findFirst({ where: { titleAr: 'جاكيت بيج خفيف' } });
 
-  await login(shopper, 'customer@apexai.test', 'Customer@12345', '/');
+  await login(shopper, 'customer@apexai.test', demoPassword(), '/');
   check('customer login', true);
 
   await goto(shopper, `/product/${jacket.id}`);
@@ -260,7 +273,7 @@ try {
   check('a cash-on-delivery order is never marked paid', order.paidAt === null && order.piPaymentId === null);
 
   // ---------- 6. admin ----------
-  await login(admin, 'admin@apexai.test', 'Admin@12345', '/admin');
+  await login(admin, 'admin@apexai.test', demoPassword(), '/admin');
   await shot(admin, '09-admin-dashboard', true);
 
   await goto(admin, '/admin/sellers');
@@ -288,7 +301,7 @@ try {
   await shot(admin, '11-admin-settings', false);
 
   // ---------- 7. seller ----------
-  await login(seller, 'nile@apexai.test', 'Seller@12345', '/seller');
+  await login(seller, 'nile@apexai.test', demoPassword(), '/seller');
   let sellerText = await bodyText(seller);
   check('seller balance shows the delivered seed order (1,171.80)', sellerText.includes('1,171.80'));
   await shot(seller, '12-seller-dashboard', true);
