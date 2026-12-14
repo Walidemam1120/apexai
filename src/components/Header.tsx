@@ -4,10 +4,13 @@ import { getCurrentUser, homeForRole } from '@/lib/auth';
 import { cartCount } from '@/lib/cart';
 import { setLang } from '@/app/actions/lang';
 import { logout } from '@/app/actions/auth';
+import { isPiOnly } from '@/lib/pi-mode';
 
 export default async function Header() {
   const { lang, t } = await getI18n();
   const [user, count] = await Promise.all([getCurrentUser(), cartCount()]);
+  // Pi-only builds have one way in: Pi sign-in. No separate sign-up path.
+  const piOnly = isPiOnly();
 
   const sections: { href: string; label: string }[] = [
     { href: '/', label: t('section_retail') },
@@ -75,6 +78,10 @@ export default async function Header() {
                   </button>
                 </form>
               </>
+            ) : piOnly ? (
+              <Link href="/login" className="btn-primary btn-sm">
+                {t('nav_login')}
+              </Link>
             ) : (
               <>
                 <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-700 hover:text-ink-900">
@@ -109,6 +116,13 @@ export default async function Header() {
               </button>
             </form>
           </>
+        ) : piOnly ? (
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-ink-900 px-3.5 text-xs font-bold text-white"
+          >
+            {t('nav_login')}
+          </Link>
         ) : (
           <>
             <Link href="/login" className={chip}>
