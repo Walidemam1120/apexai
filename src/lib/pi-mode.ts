@@ -55,18 +55,22 @@ export function isPlaceholderRate(): boolean {
 }
 
 /**
- * EGP -> Pi. Prices are shown and charged with one decimal, so the number a
- * customer reads is exactly the number the wallet asks for: 1,150 EGP at
- * 3.40 EGP/Pi shows and charges 338.2 Pi, never 338.2352941.
+ * EGP -> Pi. Prices are shown and charged in whole Pi, so the number a customer
+ * reads is exactly the number the wallet asks for: 750 EGP at 162.66 EGP/Pi
+ * shows and charges 5 Pi, never 4.6112.
+ *
+ * Whole numbers also let the shop hold one truthful EGP price per product and
+ * still read as round Pi on the Pi-only storefront: 750 EGP is 4.61 Pi, which
+ * rounds to 5, and the Testnet app keeps showing the owner's real 750 EGP.
  */
-export const PI_DECIMALS = 1;
+export const PI_DECIMALS = 0;
 const PI_STEP = 10 ** PI_DECIMALS;
 
 export function piAmountFor(egp: number | string): number {
   const value = Math.round((Number(egp) / egpPerPi()) * PI_STEP) / PI_STEP;
   // Pi needs a positive amount; nothing in this catalogue comes close, but a
   // free-looking order must never turn into a zero payment.
-  return Math.max(value, 0.1);
+  return Math.max(value, 1 / PI_STEP);
 }
 
 export function formatPi(amount: number | string): string {

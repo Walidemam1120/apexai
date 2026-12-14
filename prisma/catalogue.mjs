@@ -8,18 +8,19 @@
  *    printed on them and the owner has not confirmed they are authentic, so the
  *    listings describe the design, the colourway and the cut instead. The photos
  *    themselves still show what is printed on the garment; that is his call.
- * 2. Prices are written once, in Pi, as pricePi below - that is the number a
- *    customer pays and the only number to change. The app stores prices in EGP
- *    and converts them with PI_RATE_EGP_PER_PI, so the import multiplies by that
- *    same rate and the storefront lands back on exactly this number. Anything he
- *    has not priced stays null: the storefront then says "price to be set" and
- *    refuses to sell it, rather than showing a number he never agreed to.
+ * 2. Prices are the owner's own, in EGP: priceEgp below is the one number to
+ *    change, and it is what both deployments store. Each deployment converts it
+ *    with its own PI_RATE_EGP_PER_PI, so the Testnet app keeps showing his real
+ *    EGP and the Pi-only storefront shows round Pi. pricePi is not stored - it is
+ *    the reading the import checks against, so a rate change cannot silently
+ *    move the shop off the numbers he agreed to. Anything he has not priced stays
+ *    null: the storefront says "price to be set" and refuses to sell it.
  *
- * For this build the deployment's rate is 162.66 EGP per Pi (his instruction:
- * price as if 1 Pi = $3, the all-time high, at USD/EGP 54.22). That makes a
- * 750 EGP hoodie 5 Pi and an 1100 EGP tracksuit 7 Pi. When real selling starts
- * he changes the rate to the market one and rewrites pricePi to the number he
- * wants to charge; nothing else in the code needs to move.
+ * For this build the branch's rate is 162.66 EGP per Pi (his instruction: price
+ * as if 1 Pi = $3, the all-time high, at USD/EGP 54.22) and Pi prices are whole
+ * numbers, so 750 EGP reads as 5 Pi, 1,100 EGP as 7 Pi and 650.64 EGP as 4 Pi.
+ * When real selling starts he sets the market rate and rewrites priceEgp; the
+ * import tells him if a price no longer reads as the Pi number beside it.
  *
  * Stock counts are placeholders too, sized so the shop does not read as sold out.
  * Everything in this file is editable: change a line, run the import again, and
@@ -27,21 +28,15 @@
  */
 
 /**
- * EGP per Pi used to derive the stored price from pricePi. Reads the
- * deployment's own PI_RATE_EGP_PER_PI so the number the shop shows and the
- * number the import stores can never drift apart; 162.66 is only the fallback
- * for a machine with no environment.
+ * The rate this deployment converts EGP with, read from its own
+ * PI_RATE_EGP_PER_PI. Only used to report what a stored price reads as; 162.66
+ * is the fallback for a machine with no environment.
  */
 const DEFAULT_EGP_PER_PI = 162.66;
 
 export function egpPerPi() {
   const raw = Number((process.env.PI_RATE_EGP_PER_PI ?? '').trim());
   return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_EGP_PER_PI;
-}
-
-/** The EGP value the app stores for a price written in Pi. */
-export function egpForPi(pi) {
-  return Math.round(pi * egpPerPi() * 100) / 100;
 }
 
 export const catalogueCategories = {
@@ -52,7 +47,9 @@ export const catalogueCategories = {
 export const catalogue = [
   {
     key: 'race-hoodie-white',
-    // THE PRICE, in Pi - the one number to edit. null = not priced yet.
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 750,
     pricePi: 5,
     category: 'hoodies',
     titleAr: 'هودي سباق أبيض بحواف حمراء وطبعة 07',
@@ -75,7 +72,9 @@ export const catalogue = [
   },
   {
     key: 'race-hoodie-black',
-    // THE PRICE, in Pi - the one number to edit. null = not priced yet.
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 750,
     pricePi: 5,
     category: 'hoodies',
     titleAr: 'هودي سباق أسود بحواف حمراء وطبعة 07',
@@ -98,7 +97,9 @@ export const catalogue = [
   },
   {
     key: 'print-hoodie-black',
-    // THE PRICE, in Pi - the one number to edit. null = not priced yet.
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 750,
     pricePi: 5,
     category: 'hoodies',
     titleAr: 'هودي أسود بطبعة بيضاء عريضة وخطوط',
@@ -116,8 +117,10 @@ export const catalogue = [
   },
   {
     key: 'track-bottom-black',
-    // THE PRICE, in Pi - the one number to edit. null = not priced yet.
-    pricePi: null,
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 650.64,
+    pricePi: 4,
     category: 'tracksuits',
     titleAr: 'قطعة سفلية رياضية سوداء بحزام مطبوع',
     titleEn: 'Black track bottom with a printed waistband',
@@ -134,7 +137,9 @@ export const catalogue = [
   },
   {
     key: 'tracksuit-grey',
-    // THE PRICE, in Pi - the one number to edit. null = not priced yet.
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 1100,
     pricePi: 7,
     category: 'tracksuits',
     titleAr: 'طقم رياضي رمادي ميلانج بسحّاب',
@@ -156,7 +161,9 @@ export const catalogue = [
   },
   {
     key: 'tracksuit-black',
-    // THE PRICE, in Pi - the one number to edit. null = not priced yet.
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 1100,
     pricePi: 7,
     category: 'tracksuits',
     titleAr: 'طقم رياضي أسود بسحّاب',
@@ -224,7 +231,7 @@ export async function importCatalogue(prisma) {
       titleAr: item.titleAr,
       titleEn: item.titleEn,
       description: item.descriptionAr,
-      retailPrice: item.pricePi == null ? 0 : egpForPi(item.pricePi),
+      retailPrice: item.priceEgp ?? 0,
       wholesalePrice: 0,
       wholesaleMinQty: item.wholesaleMinQty,
       stock: item.stock,
@@ -257,11 +264,21 @@ export async function importCatalogue(prisma) {
   }
 
   const active = await prisma.product.count({ where: { status: 'active' } });
+  // What each stored price actually reads as on this deployment, so a rate that
+  // does not match the agreed Pi numbers shows up in the import's own answer.
+  const piCheck = catalogue.map((item) => ({
+    key: item.key,
+    egp: item.priceEgp ?? 0,
+    pi: item.priceEgp == null ? null : Math.round(Number(item.priceEgp) / egpPerPi()),
+    expected: item.pricePi,
+  }));
   return {
     seller: seller.email,
     hidden: hidden.count,
     created,
     updated,
     activeProducts: active,
+    rateEgpPerPi: egpPerPi(),
+    piCheck,
   };
 }
