@@ -150,6 +150,8 @@ model Order {
   status        OrderStatus @default(pending)
   paymentMethod String      @default("cod") @map("payment_method")
   currency      String      @default("EGP")
+  piAmount      Decimal?    @map("pi_amount") @db.Decimal(20, 7)
+  piRate        Decimal?    @map("pi_rate") @db.Decimal(20, 7)
   paidAt        DateTime?   @map("paid_at")
   piPaymentId   String?     @unique @map("pi_payment_id")
   piTxid        String?     @map("pi_txid")

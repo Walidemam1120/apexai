@@ -5,6 +5,7 @@ import { getI18n, pick } from '@/lib/i18n';
 import { money, percent } from '@/lib/money';
 import { requireUser } from '@/lib/auth';
 import { piConfig } from '@/lib/pi';
+import { isPiOnly } from '@/lib/pi-mode';
 import StatusBadge from '@/components/StatusBadge';
 import PiPayButton from '@/components/PiPayButton';
 
@@ -44,6 +45,10 @@ export default async function OrderPage({
     : order.sellerOrders;
 
   const pi = piConfig();
+  const piOnly = isPiOnly();
+  // The charged amount is the one snapshotted on the order when it was created,
+  // so a later change of the EGP->Pi rate never moves an existing order.
+  const payAmount = piOnly && order.piAmount ? order.piAmount.toString() : pi.paymentAmount;
   const canPayWithPi =
     pi.enabled &&
     isOwner &&
@@ -88,7 +93,9 @@ export default async function OrderPage({
           </div>
           <div>
             <div className="text-[11px] font-bold text-ink-400">{t('payment_method')}</div>
-            <div className="mt-0.5 text-ink-800">{order.paymentMethod === 'pi' ? t('pi_payment') : t('cod')}</div>
+            <div className="mt-0.5 text-ink-800">
+              {order.paymentMethod === 'pi' || piOnly ? t('pi_payment') : t('cod')}
+            </div>
             {order.paidAt && (
               <div className="mt-0.5 text-[11px] font-bold text-emerald-700">
                 {t('pi_paid_at')} · {order.paidAt.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')}
@@ -105,23 +112,25 @@ export default async function OrderPage({
       {canPayWithPi && (
         <div className="card mt-5 p-5">
           <h2 className="text-sm font-extrabold text-ink-900">{t('pi_payment')}</h2>
-          <p className="mt-1 text-[11px] leading-relaxed text-ink-400">{t('pi_pay_note')}</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-400">
+            {piOnly ? t('pi_only_pay_note') : t('pi_pay_note')}
+          </p>
           <div className="mt-3 flex items-center justify-between rounded-xl bg-ink-50 px-3.5 py-2.5 text-sm font-bold text-ink-800">
             <span>{t('pi_payment')}</span>
-            <span>{pi.paymentAmount} π</span>
+            <span>{payAmount} π</span>
           </div>
           <div className="mt-3">
             {user.piUid ? (
               <PiPayButton
                 orderId={order.id}
-                amount={pi.paymentAmount}
+                amount={payAmount}
                 sandbox={pi.sandbox}
                 labels={{
-                  cta: t('pi_pay_cta'),
+                  cta: piOnly ? t('pi_pay_cta_pi') : t('pi_pay_cta'),
                   working: t('pi_pay_working'),
                   error: t('pi_pay_error'),
                   cancelled: t('pi_pay_cancelled'),
-                  memo: `${t('brand')} order #${order.id.slice(-8).toUpperCase()} (Testnet)`,
+                  memo: `${t('brand')} order #${order.id.slice(-8).toUpperCase()}${piOnly ? '' : ' (Testnet)'}`,
                   hint: t('pi_browser_hint'),
                   loginRequired: t('pi_pay_error_login'),
                   keyIssue: t('pi_pay_error_key'),

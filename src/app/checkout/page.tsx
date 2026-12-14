@@ -6,10 +6,12 @@ import { money } from '@/lib/money';
 import { readCart } from '@/lib/cart';
 import { priceCart } from '@/lib/pricing';
 import { requireUser } from '@/lib/auth';
+import { isPiOnly } from '@/lib/pi-mode';
 import CheckoutForm from '@/components/CheckoutForm';
 
 export default async function CheckoutPage() {
   const { lang, t } = await getI18n();
+  const piOnly = isPiOnly();
   const user = await requireUser('/checkout');
   if (user.role === 'admin') redirect('/admin');
 
@@ -41,6 +43,8 @@ export default async function CheckoutPage() {
       <div className="mt-5 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <div className="card p-5">
           <CheckoutForm
+            piOnly={piOnly}
+            piPayLabel={t('pi_payment')}
             defaultAddress=""
             defaultPhone={user.phone ?? ''}
             labels={{
@@ -83,7 +87,7 @@ export default async function CheckoutPage() {
             <span className="text-xl font-black text-ink-900">{money(priced.total, lang)}</span>
           </div>
           <p className="mt-3 text-[11px] leading-relaxed text-ink-400">
-            {t('delivery_note')} {sellers.filter(Boolean).join(' · ')}
+            {piOnly ? t('pi_only_pay_note') : t('delivery_note')} {sellers.filter(Boolean).join(' · ')}
           </p>
           <Link href="/cart" className="mt-3 block text-center text-xs font-bold text-ink-500 hover:text-ink-900">
             {t('nav_cart')}

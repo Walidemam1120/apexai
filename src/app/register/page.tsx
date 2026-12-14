@@ -2,12 +2,14 @@ import { getI18n } from '@/lib/i18n';
 import RegisterForm from '@/components/RegisterForm';
 import PiSignInButton from '@/components/PiSignInButton';
 import { piConfig } from '@/lib/pi';
+import { isPiOnly } from '@/lib/pi-mode';
 import { redirect } from 'next/navigation';
 import { getCurrentUser, homeForRole } from '@/lib/auth';
 
 export default async function RegisterPage() {
   const { t } = await getI18n();
   const pi = piConfig();
+  if (isPiOnly()) redirect('/login');
   const user = await getCurrentUser();
   if (user) redirect(homeForRole(user.role));
 

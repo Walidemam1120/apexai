@@ -172,3 +172,24 @@ The API key stays server-side: it is read from `process.env.PI_API_KEY`, sent on
 
 A Pi app is opened inside a cross-origin iframe on `<app>.pinet.com`, so the session, cart and language cookies are set with `SameSite=None; Secure; Partitioned` (`src/lib/cookies.ts`). With `SameSite=Lax` the browser dropped them in that embedding: the cart looked empty right after adding to it, and sign-in did not stick.
 
+
+## 12. Pi-only mode (the Mainnet app)
+
+`PI_ONLY_MODE=true` turns the same codebase into the storefront for the Mainnet app: Pi sign-in only, prices in Pi, Pi payment only. Leave it unset and the Testnet app behaves exactly as before.
+
+| Variable | What it does |
+| --- | --- |
+| `PI_ONLY_MODE` | `true` = Pi-only storefront. Unset for the Testnet app. |
+| `PI_RATE_EGP_PER_PI` | The single conversion: how many EGP one Pi is worth. Current approved rate `3.40`, reviewed weekly. Falls back to 3.40 in `src/lib/pi-mode.ts` if unset. |
+| `PI_ADMIN_UIDS`, `PI_SELLER_UIDS` | Comma separated Pi uids that get the admin / seller role on sign-in. Everyone else is a customer. The allowlists are re-checked on every sign-in, so removing a uid takes the role away. |
+
+What changes in this mode:
+
+- `/login` shows only "Sign in with Pi"; `/register` redirects to `/login`. There is no email/password path.
+- Every price is the EGP price converted at the rate, rounded to **one decimal**, so the number on the page is exactly the number the wallet asks for (1,150 EGP at 3.40 = 338.2 Pi).
+- Checkout has no cash on delivery. The order is created as a Pi payment, and the order page charges the amount snapshotted on it (`orders.pi_amount`, `orders.pi_rate`), so a later rate change never moves an existing order.
+- No EGP is shown anywhere.
+
+Tests: `npm run e2e:pi-only` covers this mode; the normal `npm run e2e` covers the Testnet app.
+
+Deploying it: a separate Vercel project on the `pi-only-mainnet` branch with its own database, `PI_ONLY_MODE=true`, `PI_API_KEY`, `PI_RATE_EGP_PER_PI`, and the uid allowlists. Its own validation key has to be deployed for the new app in the portal.

@@ -4,6 +4,7 @@ import type { CartLine } from './cart';
 import { priceCart } from './pricing';
 import { dec, round2 } from './money';
 import { getCommissionRate } from './settings';
+import { egpPerPi, isPiOnly, piAmountFor } from './pi-mode';
 
 export type CreateOrderResult =
   | { ok: true; orderId: string }
@@ -60,6 +61,10 @@ export async function createOrder(input: {
     if (group.totalQty > product.stock) return { ok: false, error: 'stock' };
   }
 
+  const piOnly = isPiOnly();
+  const piAmount = piOnly ? new Prisma.Decimal(piAmountFor(Number(priced.total)).toFixed(7)) : null;
+  const piRate = piOnly ? new Prisma.Decimal(egpPerPi().toFixed(7)) : null;
+
   const commissionRate = await getCommissionRate();
   const bySeller = new Map<string, typeof priced.lines>();
   for (const line of priced.lines) {
@@ -78,8 +83,10 @@ export async function createOrder(input: {
           phone: input.phone.trim(),
           total: priced.total,
           status: OrderStatus.pending,
-          paymentMethod: 'cod',
+          paymentMethod: piOnly ? 'pi' : 'cod',
           currency: 'EGP',
+          piAmount,
+          piRate,
         },
       });
 

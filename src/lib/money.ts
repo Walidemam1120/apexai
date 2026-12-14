@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { Lang } from './i18n';
+import { formatPi, isPiOnly, piAmountFor } from './pi-mode';
 
 export type Money = Prisma.Decimal;
 
@@ -13,6 +14,9 @@ export function round2(value: Prisma.Decimal): Prisma.Decimal {
 
 export function money(value: Prisma.Decimal.Value, lang: Lang): string {
   const n = Number(value);
+  // Pi-only mode shows and charges Pi: the EGP price is the source of truth and
+  // the single rate converts it, so nothing else in the app needs to change.
+  if (isPiOnly()) return formatPi(piAmountFor(n));
   const text = n.toLocaleString('en-US', {
     minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
     maximumFractionDigits: 2,

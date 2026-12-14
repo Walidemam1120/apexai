@@ -9,8 +9,8 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function sameAmount(a: number, b: string): boolean {
-  return Number(a).toFixed(2) === Number(b).toFixed(2);
+function sameAmount(a: number, b: number): boolean {
+  return Number(a).toFixed(7) === Number(b).toFixed(7);
 }
 
 /**
@@ -68,13 +68,16 @@ export async function POST(request: Request) {
   if (payment.direction && payment.direction !== 'user_to_app') {
     return fail('payment_mismatch', 409, undefined, { step: 'direction', paymentId, orderId });
   }
-  if (typeof payment.amount !== 'number' || !sameAmount(payment.amount, config.paymentAmount)) {
+  // The order carries the amount to charge: the snapshotted Pi amount on a
+  // Pi-only order, otherwise the small Testnet test amount from the environment.
+  const expectedAmount = order.piAmount ? Number(order.piAmount) : Number(config.paymentAmount);
+  if (typeof payment.amount !== 'number' || !sameAmount(payment.amount, expectedAmount)) {
     return fail('amount_mismatch', 409, undefined, {
       step: 'amount',
       paymentId,
       orderId,
       amount: payment.amount,
-      expected: config.paymentAmount,
+      expected: expectedAmount,
     });
   }
   if (payment.status.cancelled || payment.status.user_cancelled) {

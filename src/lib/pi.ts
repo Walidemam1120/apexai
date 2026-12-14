@@ -10,6 +10,7 @@
  */
 
 import { prisma } from './db';
+import { isPiOnly, roleForPiUid } from './pi-mode';
 
 const PI_API_BASE = 'https://api.minepi.com/v2';
 const DEFAULT_PAYMENT_AMOUNT = '0.01';
@@ -137,18 +138,45 @@ export function piMetadataOrderId(payment: PiPaymentDTO): string {
  * valid scrypt hash, so email/password login can never match this account.
  */
 export async function piUpsertUser(piUser: PiUserDTO) {
-  const existing = await prisma.user.findUnique({ where: { piUid: piUser.uid } });
-  if (existing) return existing;
-
+  const piOnly = isPiOnly();
+  const role = piOnly ? roleForPiUid(piUser.uid) : null;
   const email = `pi-${piUser.uid}@pi.invalid`;
   const name = piUser.username?.trim() || `Pi ${piUser.uid.slice(0, 8)}`;
-  const byEmail = await prisma.user.findUnique({ where: { email } });
-  if (byEmail) {
-    return prisma.user.update({ where: { id: byEmail.id }, data: { piUid: piUser.uid } });
+
+  const existing = await prisma.user.findUnique({ where: { piUid: piUser.uid } });
+  let user;
+  if (existing) {
+    // In Pi-only mode the uid allowlists are authoritative on every sign-in, so
+    // adding or removing a uid there changes that account's role. In the Testnet
+    // app an existing role is never touched.
+    user =
+      role && existing.role !== role
+        ? await prisma.user.update({ where: { id: existing.id }, data: { role } })
+        : existing;
+  } else {
+    const byEmail = await prisma.user.findUnique({ where: { email } });
+    user = byEmail
+      ? await prisma.user.update({
+          where: { id: byEmail.id },
+          data: { piUid: piUser.uid, ...(role ? { role } : {}) },
+        })
+      : await prisma.user.create({
+          data: { name, email, passwordHash: 'pi$no-password', piUid: piUser.uid, ...(role ? { role } : {}) },
+        });
   }
-  return prisma.user.create({
-    data: { name, email, passwordHash: 'pi$no-password', piUid: piUser.uid },
-  });
+
+  if (role === 'seller') await ensureSellerProfile(user.id, name);
+  return user;
+}
+
+/** Allowlisted sellers get an approved store on their first Pi sign-in. */
+async function ensureSellerProfile(userId: string, storeName: string) {
+  const profile = await prisma.sellerProfile.findUnique({ where: { userId } });
+  if (profile) {
+    if (profile.status === 'approved') return profile;
+    return prisma.sellerProfile.update({ where: { userId }, data: { status: 'approved' } });
+  }
+  return prisma.sellerProfile.create({ data: { userId, storeName, status: 'approved' } });
 }
 
 /** Records the payment on the order. Called only after Pi confirmed completion. */
