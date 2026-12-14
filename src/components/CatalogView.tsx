@@ -188,8 +188,10 @@ export default async function CatalogView({
               {products.length} {t('products_count')}
             </span>
           </h2>
-          <div className="flex items-center gap-1 text-xs font-bold text-ink-500">
-            <span className="me-1 text-ink-400">{t('sort')}:</span>
+          {/* One line at phone width: the English labels are long enough to wrap
+              mid-phrase, so the row scrolls instead of breaking. */}
+          <div className="flex min-w-0 max-w-full items-center gap-1 overflow-x-auto text-xs font-bold text-ink-500 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <span className="me-1 shrink-0 whitespace-nowrap text-ink-400">{t('sort')}:</span>
             {[
               ['newest', t('sort_newest')],
               ['price_asc', t('sort_price_asc')],
@@ -198,7 +200,7 @@ export default async function CatalogView({
               <Link
                 key={value}
                 href={withQuery({ sort: value })}
-                className={`rounded-lg px-2 py-1 ${sort === value ? 'bg-ink-900 text-white' : 'hover:bg-ink-100'}`}
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-1 ${sort === value ? 'bg-ink-900 text-white' : 'hover:bg-ink-100'}`}
               >
                 {label}
               </Link>
