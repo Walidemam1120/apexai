@@ -68,7 +68,9 @@ export default async function OrderPage({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="text-[11px] font-bold text-ink-400">{t('order_number')}</div>
-            <div className="text-lg font-black tracking-tight text-ink-900">#{order.id.slice(-8).toUpperCase()}</div>
+            <div className="text-lg font-black tracking-tight text-ink-900">
+              <span dir="ltr">#{order.id.slice(-8).toUpperCase()}</span>
+            </div>
             <div className="mt-1 text-[11px] text-ink-400">
               {t('date')}: {order.createdAt.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB')}
             </div>

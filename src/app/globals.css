@@ -16,6 +16,14 @@
   .grid > * {
     min-width: 0;
   }
+  /* Keyboard focus must stay visible; the browser default ring is clipped
+     by the rounded cards and the sticky header. */
+  :where(a, button, [role='button'], summary, [tabindex]):focus-visible {
+    @apply outline-none ring-2 ring-clay-500 ring-offset-2 ring-offset-white;
+  }
+  .input:focus-visible {
+    @apply border-ink-900 ring-2 ring-clay-500/25 ring-offset-0;
+  }
   ::selection {
     @apply bg-clay-200 text-ink-900;
   }
@@ -23,7 +31,7 @@
 
 @layer components {
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
     @apply btn bg-ink-900 text-white hover:bg-ink-700;
@@ -35,7 +43,7 @@
     @apply btn border border-ink-200 bg-white text-ink-800 hover:border-ink-400;
   }
   .btn-sm {
-    @apply rounded-lg px-3 py-1.5 text-xs;
+    @apply min-h-9 rounded-lg px-3 py-1.5 text-xs;
   }
   .input {
     @apply w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none transition-colors placeholder:text-ink-300 focus:border-ink-900;

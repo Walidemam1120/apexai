@@ -125,16 +125,14 @@ export default async function CatalogView({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="card p-4">
-              <div className="text-[11px] font-bold text-ink-400">{t('products_count')}</div>
+              <div className="text-[11px] font-bold text-ink-400">{t('nav_home')}</div>
               <div className="mt-1 text-2xl font-black text-ink-900">{products.length}</div>
-              <div className="mt-1 text-[11px] text-ink-400">{t('nav_home')}</div>
+              <div className="mt-1 text-[11px] text-ink-500">{t('products_count')}</div>
             </div>
             <div className="card p-4">
-              <div className="text-[11px] font-bold text-ink-400">
-                {mode === 'wholesale' ? t('wholesale') : t('retail')}
-              </div>
+              <div className="text-[11px] font-bold text-ink-400">{t('starting_from')}</div>
               <div className="mt-1 text-2xl font-black text-clay-600">{cheapest ? money(cheapest, lang) : '—'}</div>
-              <div className="mt-1 text-[11px] text-ink-400">{mode === 'wholesale' ? t('wholesale') : t('retail')}</div>
+              <div className="mt-1 text-[11px] text-ink-500">{mode === 'wholesale' ? t('wholesale') : t('retail')}</div>
             </div>
             {mode === 'wholesale' ? (
               <Link href="/" className="card col-span-full p-4">
@@ -209,7 +207,16 @@ export default async function CatalogView({
         </div>
 
         {products.length === 0 ? (
-          <div className="card mt-6 p-10 text-center text-sm text-ink-500">{t('no_products')}</div>
+          <div className="card mt-6 flex flex-col items-center gap-2 px-6 py-12 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-100 text-xl text-ink-400">⌕</span>
+            <p className="text-sm font-bold text-ink-800">{t('no_products')}</p>
+            <p className="text-xs text-ink-500">{t('no_products_hint')}</p>
+            {q || cat || sort !== 'newest' ? (
+              <Link href={base} className="btn-ghost btn-sm mt-3">
+                {t('clear_filters')}
+              </Link>
+            ) : null}
+          </div>
         ) : (
           <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
             {products.map((product) => (

@@ -30,7 +30,9 @@ export default async function AccountOrdersPage() {
           {orders.map((order) => (
             <Link key={order.id} href={`/orders/${order.id}`} className="card flex items-center justify-between gap-3 p-4 hover:shadow-lg">
               <div>
-                <div className="text-sm font-extrabold text-ink-900">#{order.id.slice(-8).toUpperCase()}</div>
+                <div className="text-sm font-extrabold text-ink-900">
+                  <span dir="ltr">#{order.id.slice(-8).toUpperCase()}</span>
+                </div>
                 <div className="text-[11px] text-ink-400">
                   {order.createdAt.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')} · {order.sellerOrders.length}{' '}
                   {t('seller_part')}

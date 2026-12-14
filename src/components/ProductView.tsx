@@ -29,12 +29,8 @@ export default async function ProductView({ id, mode }: { id: string; mode: Stor
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <nav className="mb-5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-ink-400">
-        <Link href="/" className="hover:text-ink-900">
-          {t('section_retail')}
-        </Link>
-        <span>/</span>
-        <Link href="/wholesale" className="hover:text-ink-900">
-          {t('section_wholesale')}
+        <Link href={base || '/'} className="hover:text-ink-900">
+          {mode === 'wholesale' ? t('section_wholesale') : t('section_retail')}
         </Link>
         <span>/</span>
         <Link href={`${base}/?cat=${product.category.slug}`} className="hover:text-ink-900">

@@ -47,7 +47,7 @@ export default async function AdminOrdersPage() {
               <tr key={order.id}>
                 <td className="td">
                   <Link href={`/orders/${order.id}`} className="font-bold text-ink-900 hover:underline">
-                    #{order.id.slice(-8).toUpperCase()}
+                    <span dir="ltr">#{order.id.slice(-8).toUpperCase()}</span>
                   </Link>
                   <div className="text-[11px] text-ink-400">
                     {order.createdAt.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')}

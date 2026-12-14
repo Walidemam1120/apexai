@@ -9,49 +9,48 @@ export default async function Header() {
   const { lang, t } = await getI18n();
   const [user, count] = await Promise.all([getCurrentUser(), cartCount()]);
 
+  const sections: { href: string; label: string }[] = [
+    { href: '/', label: t('section_retail') },
+    { href: '/wholesale', label: t('section_wholesale') },
+  ];
+  if (user && user.role === 'customer') sections.push({ href: '/account/orders', label: t('nav_orders') });
+  if (user && (user.role === 'seller' || user.role === 'admin')) sections.push({ href: '/seller', label: t('nav_seller') });
+  if (user && user.role === 'admin') sections.push({ href: '/admin', label: t('nav_admin') });
+
+  // One shared chip style so every mobile nav target keeps a 44px tap height.
+  const chip =
+    'inline-flex min-h-11 shrink-0 items-center rounded-lg px-2.5 text-xs font-bold text-ink-600 hover:bg-ink-50 hover:text-ink-900';
+
   return (
     <header className="sticky top-0 z-40 border-b border-ink-100 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
-        <Link href="/" className="flex shrink-0 items-baseline gap-1.5">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 md:h-16 md:gap-4">
+        <Link href="/" className="flex shrink-0 items-baseline gap-1.5 rounded-lg">
           <span className="text-xl font-black tracking-tight text-ink-900">apexai</span>
           <span className="h-1.5 w-1.5 rounded-full bg-clay-500" />
         </Link>
 
         <nav className="hidden min-w-0 items-center gap-1 overflow-hidden text-sm font-semibold text-ink-600 md:flex">
-          <Link className="rounded-lg px-3 py-2 hover:bg-ink-50 hover:text-ink-900" href="/">
-            {t('section_retail')}
-          </Link>
-          <Link className="rounded-lg px-3 py-2 hover:bg-ink-50 hover:text-ink-900" href="/wholesale">
-            {t('section_wholesale')}
-          </Link>
-          {user && user.role === 'customer' && (
-            <Link className="rounded-lg px-3 py-2 hover:bg-ink-50 hover:text-ink-900" href="/account/orders">
-              {t('nav_orders')}
+          {sections.map((section) => (
+            <Link key={section.href} className="rounded-lg px-3 py-2 hover:bg-ink-50 hover:text-ink-900" href={section.href}>
+              {section.label}
             </Link>
-          )}
-          {user && (user.role === 'seller' || user.role === 'admin') && (
-            <Link className="rounded-lg px-3 py-2 hover:bg-ink-50 hover:text-ink-900" href="/seller">
-              {t('nav_seller')}
-            </Link>
-          )}
-          {user && user.role === 'admin' && (
-            <Link className="rounded-lg px-3 py-2 hover:bg-ink-50 hover:text-ink-900" href="/admin">
-              {t('nav_admin')}
-            </Link>
-          )}
+          ))}
         </nav>
 
-        <div className="ms-auto flex min-w-0 shrink-0 items-center gap-2">
+        <div className="ms-auto flex min-w-0 items-center gap-1.5 md:gap-2">
           <form action={setLang}>
             <input type="hidden" name="lang" value={lang === 'ar' ? 'en' : 'ar'} />
-            <button type="submit" className="rounded-lg px-2.5 py-2 text-xs font-bold text-ink-500 hover:bg-ink-50 hover:text-ink-900">
+            <button
+              type="submit"
+              className="inline-flex min-h-10 items-center rounded-lg px-2.5 text-xs font-bold text-ink-500 hover:bg-ink-50 hover:text-ink-900"
+            >
               {t('lang_switch')}
             </button>
           </form>
 
           <Link
             href="/cart"
-            className="relative rounded-lg border border-ink-200 px-3 py-2 text-sm font-semibold text-ink-800 hover:border-ink-400"
+            className="relative inline-flex min-h-10 items-center rounded-lg border border-ink-200 px-2.5 text-xs font-semibold text-ink-800 hover:border-ink-400 md:px-3 md:text-sm"
           >
             {t('nav_cart')}
             {count > 0 && (
@@ -61,31 +60,68 @@ export default async function Header() {
             )}
           </Link>
 
-          {user ? (
-            <div className="flex items-center gap-2">
-              <Link
-                href={homeForRole(user.role)}
-                className="hidden rounded-lg bg-ink-50 px-3 py-2 text-xs font-bold text-ink-700 sm:block"
-              >
-                {user.name}
-              </Link>
-              <form action={logout}>
-                <button type="submit" className="rounded-lg px-2.5 py-2 text-xs font-semibold text-ink-500 hover:text-ink-900">
-                  {t('nav_logout')}
-                </button>
-              </form>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-700 hover:text-ink-900">
-                {t('nav_login')}
-              </Link>
-              <Link href="/register" className="btn-primary btn-sm">
-                {t('nav_register')}
-              </Link>
-            </div>
-          )}
+          <div className="hidden items-center gap-2 md:flex">
+            {user ? (
+              <>
+                <Link
+                  href={homeForRole(user.role)}
+                  className="max-w-[10rem] truncate rounded-lg bg-ink-50 px-3 py-2 text-xs font-bold text-ink-700"
+                >
+                  {user.name}
+                </Link>
+                <form action={logout}>
+                  <button type="submit" className="rounded-lg px-2.5 py-2 text-xs font-semibold text-ink-500 hover:text-ink-900">
+                    {t('nav_logout')}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-700 hover:text-ink-900">
+                  {t('nav_login')}
+                </Link>
+                <Link href="/register" className="btn-primary btn-sm">
+                  {t('nav_register')}
+                </Link>
+              </>
+            )}
+          </div>
         </div>
+      </div>
+
+      {/* Phones: a scrollable strip instead of a cramped row, so the sections
+          stay reachable at 390px in both Arabic and English. */}
+      <div className="flex items-center gap-1 overflow-x-auto border-t border-ink-100 px-3 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+        {sections.map((section) => (
+          <Link key={section.href} href={section.href} className={chip}>
+            {section.label}
+          </Link>
+        ))}
+        <span className="ms-auto" aria-hidden="true" />
+        {user ? (
+          <>
+            <Link href={homeForRole(user.role)} className={`${chip} max-w-[8rem] truncate text-ink-900`}>
+              {user.name}
+            </Link>
+            <form action={logout}>
+              <button type="submit" className={chip}>
+                {t('nav_logout')}
+              </button>
+            </form>
+          </>
+        ) : (
+          <>
+            <Link href="/login" className={chip}>
+              {t('nav_login')}
+            </Link>
+            <Link
+              href="/register"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-ink-900 px-3 text-xs font-bold text-white"
+            >
+              {t('nav_register_short')}
+            </Link>
+          </>
+        )}
       </div>
     </header>
   );

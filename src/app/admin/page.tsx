@@ -69,7 +69,7 @@ export default async function AdminDashboard() {
               <tr key={order.id}>
                 <td className="td">
                   <Link href={`/orders/${order.id}`} className="font-bold text-ink-900 hover:underline">
-                    #{order.id.slice(-8).toUpperCase()}
+                    <span dir="ltr">#{order.id.slice(-8).toUpperCase()}</span>
                   </Link>
                 </td>
                 <td className="td text-xs">{order.customer.name}</td>
