@@ -144,7 +144,7 @@ export async function seedDatabase(prisma = new PrismaClient()) {
     {
       sellerId: sellerUser2.id, category: 'tshirts',
       titleAr: 'تيشيرت بولو كحلي', titleEn: 'Navy polo shirt',
-      description: 'بولو بيكيه كحلي بأزرار قصيرة وياقة مقواة، قصة شبابي مريحة.',
+      description: 'بولو بيكيه كحلي بأزرار قصيرة وياقة مقواة، قصة شبابية مريحة.',
       retailPrice: 380, wholesalePrice: 250, wholesaleMinQty: 6, stock: 90,
       sizes: ['M', 'L', 'XL'], colors: ['كحلي', 'رمادي'], image: 'shirt-navy.jpg',
     },

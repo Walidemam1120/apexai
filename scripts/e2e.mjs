@@ -222,11 +222,11 @@ try {
 
   // ---------- 5. checkout ----------
   await goto(shopper, '/checkout');
-  await shopper.type('textarea[name=address]', '٢٤ شارع الثورة، مصر الجديدة، القاهرة');
+  await shopper.type('textarea[name=address]', '١٢٣ شارع تجريبي، حي النموذج، القاهرة');
   await shopper.$eval('input[name=phone]', (el) => {
     el.value = '';
   });
-  await shopper.type('input[name=phone]', '01154418976');
+  await shopper.type('input[name=phone]', '01000000000');
   await shot(shopper, '07-checkout', false);
   await submitMainForm(shopper);
   await shopper.waitForFunction(() => location.pathname.startsWith('/orders/'), { timeout: 25000 });
@@ -256,8 +256,8 @@ try {
   );
   check('seller net 1171.80', wholesalePart && Number(wholesalePart.sellerNet) === 1171.8);
   check('order is COD in EGP', order.currency === 'EGP' && order.paymentMethod === 'cod');
-  check('order phone stored exactly once', order.phone === '01154418976', order.phone);
-  check('order page shows the phone once', (orderText.match(/01154418976/g) || []).length === 1);
+  check('order phone stored exactly once', order.phone === '01000000000', order.phone);
+  check('order page shows the phone once', (orderText.match(/01000000000/g) || []).length === 1);
   check('tee stock decremented by 6', (await prisma.product.findUnique({ where: { id: tee.id } })).stock === 108);
   if (piConfigured) {
     check(

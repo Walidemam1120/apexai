@@ -116,7 +116,7 @@ try {
   await shopper.evaluate(() => {
     const form = document.querySelector('main form');
     form.querySelector('textarea[name=address]').value = '١٢ شارع تجريبي، القاهرة';
-    form.querySelector('input[name=phone]').value = '01154418976';
+    form.querySelector('input[name=phone]').value = '01000000000';
     form.requestSubmit();
   });
   await shopper.waitForFunction(() => location.pathname.startsWith('/orders/'), { timeout: 25000 });

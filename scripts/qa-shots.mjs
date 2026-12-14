@@ -81,8 +81,8 @@ try {
   await shot(shopper, 'checkout', true);
   await shopper.evaluate(() => {
     const f = document.querySelector('main form');
-    f.querySelector('textarea[name=address]').value = '٢٤ شارع الثورة، مصر الجديدة، القاهرة';
-    f.querySelector('input[name=phone]').value = '01154418976';
+    f.querySelector('textarea[name=address]').value = '١٢٣ شارع تجريبي، حي النموذج، القاهرة';
+    f.querySelector('input[name=phone]').value = '01000000000';
     f.requestSubmit();
   });
   await shopper.waitForFunction(() => location.pathname.startsWith('/orders/'), { timeout: 25000 });

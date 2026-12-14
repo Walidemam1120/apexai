@@ -6,7 +6,7 @@ export const LANG_COOKIE = 'apexai_lang';
 
 const ar = {
   brand: 'apexai',
-  tagline: 'ملابس شبابي — قطاعي وجملة',
+  tagline: 'ملابس شبابية — قطاعي وجملة',
   section_retail: 'قطاعي',
   section_wholesale: 'كميات',
   retail_store_title: 'قسم القطاعي',
@@ -16,7 +16,7 @@ const ar = {
   min_order_qty: 'أقل كمية',
   browse_retail: 'تسوق القطاعي',
   browse_wholesale: 'تسوق الكميات',
-  youth_tagline: 'ملابس شبابي',
+  youth_tagline: 'ملابس شبابية',
   nav_home: 'المتجر',
   nav_cart: 'السلة',
   nav_orders: 'طلباتي',
