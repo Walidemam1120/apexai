@@ -107,7 +107,12 @@ try {
 
   await goto(shopper, '/checkout');
   const checkoutText = await bodyText(shopper);
-  check('checkout offers Pi only (no cash on delivery)', checkoutText.includes('الدفع بـ Pi') && !checkoutText.includes('الدفع عند الاستلام'));
+  check(
+    'checkout offers Pi only (no cash on delivery)',
+    checkoutText.includes('الدفع بـ Pi') &&
+      !checkoutText.includes('الدفع عند الاستلام') &&
+      !checkoutText.includes('كاش عند الاستلام'),
+  );
   await shopper.evaluate(() => {
     const form = document.querySelector('main form');
     form.querySelector('textarea[name=address]').value = '١٢ شارع تجريبي، القاهرة';

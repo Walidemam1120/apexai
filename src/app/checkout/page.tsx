@@ -53,7 +53,7 @@ export default async function CheckoutPage() {
               payment: t('payment_method'),
               cod: t('cod'),
               cta: t('place_order'),
-              note: t('delivery_note'),
+              note: piOnly ? t('pi_only_pay_note') : t('delivery_note'),
             }}
           />
         </div>
