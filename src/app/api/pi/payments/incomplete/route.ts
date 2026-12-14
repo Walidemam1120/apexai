@@ -16,6 +16,11 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function fail(code: string, status: number, upstream?: number, detail: Record<string, unknown> = {}) {
+  console.warn('[pi] incomplete failed', JSON.stringify({ code, status, upstream, ...detail }));
+  return NextResponse.json(upstream ? { error: code, upstream } : { error: code }, { status });
+}
+
 /**
  * Called from the SDK's onIncompletePaymentFound: a payment reached the
  * blockchain but was never completed by us. Finish it server-side so the
@@ -23,41 +28,43 @@ function text(value: unknown): string {
  */
 export async function POST(request: Request) {
   const config = piConfig();
-  if (!config.enabled) return NextResponse.json({ error: 'pi_disabled' }, { status: 503 });
+  if (!config.enabled) return fail('pi_disabled', 503);
 
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: 'login_required' }, { status: 401 });
-  if (!user.piUid) return NextResponse.json({ error: 'pi_login_required' }, { status: 403 });
+  if (!user) return fail('login_required', 401);
+  if (!user.piUid) return fail('pi_login_required', 403);
 
   let body: unknown = null;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: 'invalid_body' }, { status: 400 });
+    return fail('invalid_body', 400);
   }
   const paymentId = text((body as { paymentId?: unknown } | null)?.paymentId);
-  if (!paymentId) return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+  if (!paymentId) return fail('invalid_request', 400);
 
   const fetched = await piGetPayment(paymentId);
-  if (!fetched.ok) return NextResponse.json({ error: 'pi_unavailable' }, { status: 502 });
+  if (!fetched.ok) return fail('pi_unavailable', 502, fetched.status, { step: 'get', paymentId });
 
   let payment = fetched.data;
   const orderId = piMetadataOrderId(payment);
   const order = orderId ? await prisma.order.findUnique({ where: { id: orderId } }) : null;
-  if (!order || order.customerId !== user.id) return NextResponse.json({ error: 'not_found' }, { status: 404 });
-  if (payment.user_uid !== user.piUid) return NextResponse.json({ error: 'payment_mismatch' }, { status: 409 });
+  if (!order || order.customerId !== user.id) return fail('not_found', 404, undefined, { orderId, paymentId });
+  if (payment.user_uid && payment.user_uid !== user.piUid) {
+    return fail('payment_mismatch', 409, undefined, { step: 'user_uid', paymentId, orderId });
+  }
   if (order.paidAt) return NextResponse.json({ ok: true, paid: true, orderId });
 
   if (!payment.status.developer_approved) {
     const approved = await piApprovePayment(paymentId);
-    if (!approved.ok) return NextResponse.json({ error: 'pi_unavailable' }, { status: 502 });
+    if (!approved.ok) return fail('pi_unavailable', 502, approved.status, { step: 'approve', paymentId, orderId });
     payment = approved.data;
   }
 
   const txid = payment.transaction?.txid;
   if (txid && !payment.status.developer_completed) {
     const completed = await piCompletePayment(paymentId, txid);
-    if (!completed.ok) return NextResponse.json({ error: 'pi_unavailable' }, { status: 502 });
+    if (!completed.ok) return fail('pi_unavailable', 502, completed.status, { step: 'complete', paymentId, orderId });
     payment = completed.data;
   }
 

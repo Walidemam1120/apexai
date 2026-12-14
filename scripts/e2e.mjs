@@ -246,10 +246,17 @@ try {
   check('order phone stored exactly once', order.phone === '01154418976', order.phone);
   check('order page shows the phone once', (orderText.match(/01154418976/g) || []).length === 1);
   check('tee stock decremented by 6', (await prisma.product.findUnique({ where: { id: tee.id } })).stock === 108);
-  check(
-    piConfigured ? 'order page offers the Pi Testnet payment' : 'order page shows no Pi payment button without PI_API_KEY',
-    piConfigured ? orderText.includes('ادفع بـ Pi') : !orderText.includes('ادفع بـ Pi'),
-  );
+  if (piConfigured) {
+    check(
+      'order page offers Pi payment and asks an email account to sign in with Pi first',
+      orderText.includes('الدفع بـ Pi') && orderText.includes('سجّل دخول بحساب Pi'),
+    );
+  } else {
+    check(
+      'order page shows no Pi payment block without PI_API_KEY',
+      !orderText.includes('ادفع بـ Pi') && !orderText.includes('الدفع بـ Pi'),
+    );
+  }
   check('a cash-on-delivery order is never marked paid', order.paidAt === null && order.piPaymentId === null);
 
   // ---------- 6. admin ----------

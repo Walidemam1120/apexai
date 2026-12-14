@@ -14,52 +14,76 @@ function sameAmount(a: number, b: string): boolean {
 }
 
 /**
+ * Records which step failed with its HTTP code so the failure is diagnosable
+ * from the deployment logs. The API key and access tokens are never logged or
+ * returned; only step names, ids and upstream status codes.
+ */
+function fail(code: string, status: number, upstream?: number, detail: Record<string, unknown> = {}) {
+  console.warn('[pi] approve failed', JSON.stringify({ code, status, upstream, ...detail }));
+  return NextResponse.json(upstream ? { error: code, upstream } : { error: code }, { status });
+}
+
+/**
  * Phase I of the Pi payment flow: the SDK handed us a paymentId, and the server
  * approves it with Pi so the Pioneer can sign the transaction. Nothing is
  * granted here; the order is only marked paid by the complete endpoint.
  */
 export async function POST(request: Request) {
   const config = piConfig();
-  if (!config.enabled) return NextResponse.json({ error: 'pi_disabled' }, { status: 503 });
+  if (!config.enabled) return fail('pi_disabled', 503);
 
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: 'login_required' }, { status: 401 });
-  if (!user.piUid) return NextResponse.json({ error: 'pi_login_required' }, { status: 403 });
+  if (!user) return fail('login_required', 401);
+  if (!user.piUid) return fail('pi_login_required', 403);
 
   let body: unknown = null;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: 'invalid_body' }, { status: 400 });
+    return fail('invalid_body', 400);
   }
   const orderId = text((body as { orderId?: unknown } | null)?.orderId);
   const paymentId = text((body as { paymentId?: unknown } | null)?.paymentId);
-  if (!orderId || !paymentId) return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+  if (!orderId || !paymentId) return fail('invalid_request', 400);
 
   const order = await prisma.order.findUnique({ where: { id: orderId } });
-  if (!order || order.customerId !== user.id) return NextResponse.json({ error: 'not_found' }, { status: 404 });
+  if (!order || order.customerId !== user.id) return fail('not_found', 404, undefined, { orderId });
   if (order.status === 'cancelled' || order.status === 'delivered') {
-    return NextResponse.json({ error: 'order_closed' }, { status: 409 });
+    return fail('order_closed', 409, undefined, { orderId, status: order.status });
   }
   if (order.paidAt) return NextResponse.json({ ok: true, alreadyPaid: true });
 
   const fetched = await piGetPayment(paymentId);
-  if (!fetched.ok) return NextResponse.json({ error: 'pi_unavailable' }, { status: 502 });
+  if (!fetched.ok) return fail('pi_unavailable', 502, fetched.status, { step: 'get', paymentId, orderId });
   const payment = fetched.data;
 
-  if (piMetadataOrderId(payment) !== orderId) return NextResponse.json({ error: 'payment_mismatch' }, { status: 409 });
-  if (payment.user_uid !== user.piUid) return NextResponse.json({ error: 'payment_mismatch' }, { status: 409 });
-  if (payment.direction !== 'user_to_app') return NextResponse.json({ error: 'payment_mismatch' }, { status: 409 });
-  if (!sameAmount(payment.amount, config.paymentAmount)) {
-    return NextResponse.json({ error: 'amount_mismatch' }, { status: 409 });
+  if (piMetadataOrderId(payment) !== orderId) {
+    return fail('payment_mismatch', 409, undefined, { step: 'metadata', paymentId, orderId });
+  }
+  // Fields are compared only when Pi sends them; the order ownership check above
+  // is what binds the payment to this user.
+  if (payment.user_uid && payment.user_uid !== user.piUid) {
+    return fail('payment_mismatch', 409, undefined, { step: 'user_uid', paymentId, orderId });
+  }
+  if (payment.direction && payment.direction !== 'user_to_app') {
+    return fail('payment_mismatch', 409, undefined, { step: 'direction', paymentId, orderId });
+  }
+  if (typeof payment.amount !== 'number' || !sameAmount(payment.amount, config.paymentAmount)) {
+    return fail('amount_mismatch', 409, undefined, {
+      step: 'amount',
+      paymentId,
+      orderId,
+      amount: payment.amount,
+      expected: config.paymentAmount,
+    });
   }
   if (payment.status.cancelled || payment.status.user_cancelled) {
-    return NextResponse.json({ error: 'payment_cancelled' }, { status: 409 });
+    return fail('payment_cancelled', 409, undefined, { step: 'status', paymentId, orderId });
   }
 
   if (!payment.status.developer_approved) {
     const approved = await piApprovePayment(paymentId);
-    if (!approved.ok) return NextResponse.json({ error: 'pi_unavailable' }, { status: 502 });
+    if (!approved.ok) return fail('pi_unavailable', 502, approved.status, { step: 'approve', paymentId, orderId });
   }
 
   return NextResponse.json({ ok: true });

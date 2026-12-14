@@ -111,19 +111,29 @@ export default async function OrderPage({
             <span>{pi.paymentAmount} π</span>
           </div>
           <div className="mt-3">
-            <PiPayButton
-              orderId={order.id}
-              amount={pi.paymentAmount}
-              sandbox={pi.sandbox}
-              labels={{
-                cta: t('pi_pay_cta'),
-                working: t('pi_pay_working'),
-                error: t('pi_pay_error'),
-                cancelled: t('pi_pay_cancelled'),
-                memo: `${t('brand')} order #${order.id.slice(-8).toUpperCase()} (Testnet)`,
-                hint: t('pi_browser_hint'),
-              }}
-            />
+            {user.piUid ? (
+              <PiPayButton
+                orderId={order.id}
+                amount={pi.paymentAmount}
+                sandbox={pi.sandbox}
+                labels={{
+                  cta: t('pi_pay_cta'),
+                  working: t('pi_pay_working'),
+                  error: t('pi_pay_error'),
+                  cancelled: t('pi_pay_cancelled'),
+                  memo: `${t('brand')} order #${order.id.slice(-8).toUpperCase()} (Testnet)`,
+                  hint: t('pi_browser_hint'),
+                  loginRequired: t('pi_pay_error_login'),
+                  keyIssue: t('pi_pay_error_key'),
+                  mismatch: t('pi_pay_error_mismatch'),
+                  pinet: t('pi_pay_pinet'),
+                }}
+              />
+            ) : (
+              <p className="rounded-xl bg-ink-50 px-3.5 py-2.5 text-xs font-bold text-ink-600">
+                {t('pi_pay_login_hint')}
+              </p>
+            )}
           </div>
         </div>
       )}

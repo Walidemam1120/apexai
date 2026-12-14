@@ -71,3 +71,15 @@ export async function initPi(sandbox: boolean): Promise<PiSdk> {
   await initPromise;
   return sdk;
 }
+
+/**
+ * The Pi SDK refuses payments when the app is embedded by *.pinet.com: its
+ * createPayment() starts with `if (/^https:\/\/(?:([a-zA-Z0-9]+)\.)?pinet\.com/.test(document.referrer)) throw new Error("Method unsupported in PiNet")`.
+ * We use the same rule so the order page can explain it instead of failing.
+ */
+const PINET_REFERRER = /^https:\/\/(?:([a-zA-Z0-9]+)\.)?pinet\.com(\/?[^?#]*)\??([^#]*)#?(.*)/;
+
+export function isPiNetEmbed(): boolean {
+  if (typeof document === 'undefined') return false;
+  return PINET_REFERRER.test(document.referrer || '');
+}
