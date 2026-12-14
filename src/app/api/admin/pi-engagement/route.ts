@@ -9,8 +9,8 @@ export const dynamic = 'force-dynamic';
  * Exists to answer one question: how many distinct Pi accounts have used the
  * app. It returns counts only, never a uid, name, email or order detail.
  *
- * Guarded by SEED_TOKEN, the same long random secret the seed route uses, so
- * no new secret is introduced. Without the right token the route answers 404,
+ * Guarded by ENGAGEMENT_TOKEN (branch-only) or the existing SEED_TOKEN.
+ * Without the right token the route answers 404,
  * exactly like a path that does not exist. Nothing in the store links to it,
  * and it is marked noindex and no-store.
  *
@@ -18,11 +18,14 @@ export const dynamic = 'force-dynamic';
  * payment code.
  */
 function authorized(request: Request): boolean {
-  const expected = process.env.SEED_TOKEN;
-  if (!expected) return false;
   const url = new URL(request.url);
   const given = request.headers.get('x-admin-token') ?? url.searchParams.get('token') ?? '';
-  return given.length > 0 && given === expected;
+  if (!given) return false;
+  // ENGAGEMENT_TOKEN is a branch-only secret made for this counter. SEED_TOKEN
+  // is accepted too, so the existing secret keeps working without a new one.
+  return [process.env.ENGAGEMENT_TOKEN, process.env.SEED_TOKEN].some(
+    (expected) => typeof expected === 'string' && expected.length > 0 && given === expected,
+  );
 }
 
 export async function GET(request: Request) {
