@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Prisma } from '@prisma/client';
 import { money } from '@/lib/money';
 import { pick, type Lang, type Dict } from '@/lib/i18n';
+import { localizeStoreName } from '@/lib/seed-content';
 
 type CardProduct = {
   id: string;
@@ -75,10 +76,10 @@ export default function ProductCard({
               {t('min_order_qty')} {product.wholesaleMinQty} {t('pieces')}
             </span>
           ) : (
-            <span className="truncate">{product.seller.sellerProfile?.storeName ?? ''}</span>
+            <span className="truncate">{localizeStoreName(lang, product.seller.sellerProfile?.storeName)}</span>
           )}
           {mode === 'wholesale' && (
-            <span className="truncate">{product.seller.sellerProfile?.storeName ?? ''}</span>
+            <span className="truncate">{localizeStoreName(lang, product.seller.sellerProfile?.storeName)}</span>
           )}
         </div>
       </div>

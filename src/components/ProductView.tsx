@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { getI18n, pick } from '@/lib/i18n';
 import { money } from '@/lib/money';
+import { localizeDescription, localizeStoreName } from '@/lib/seed-content';
 import AddToCartForm from './AddToCartForm';
 import type { StoreMode } from './ProductCard';
 
@@ -76,9 +77,11 @@ export default async function ProductView({ id, mode }: { id: string; mode: Stor
             </div>
             <h1 className="mt-3 text-2xl font-black leading-snug text-ink-900">{title}</h1>
             <p className="mt-1 text-[11px] font-semibold text-ink-400">
-              {t('seller_label')}: {product.seller.sellerProfile?.storeName}
+              {t('seller_label')}: {localizeStoreName(lang, product.seller.sellerProfile?.storeName)}
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-ink-500">{product.description}</p>
+            <p className="mt-2 text-sm leading-relaxed text-ink-500">
+              {localizeDescription(lang, product.description, product.images[0]?.url)}
+            </p>
           </div>
 
           <div className="card divide-y divide-ink-100">

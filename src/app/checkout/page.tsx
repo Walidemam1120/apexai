@@ -7,6 +7,7 @@ import { readCart } from '@/lib/cart';
 import { priceCart } from '@/lib/pricing';
 import { requireUser } from '@/lib/auth';
 import { isPiOnly } from '@/lib/pi-mode';
+import { localizeStoreName } from '@/lib/seed-content';
 import CheckoutForm from '@/components/CheckoutForm';
 
 export default async function CheckoutPage() {
@@ -35,7 +36,13 @@ export default async function CheckoutPage() {
     lines,
   );
   const productById = new Map(products.map((product) => [product.id, product]));
-  const sellers = [...new Set(priced.lines.map((line) => productById.get(line.productId)?.seller.sellerProfile?.storeName ?? ''))];
+  const sellers = [
+    ...new Set(
+      priced.lines.map((line) =>
+        localizeStoreName(lang, productById.get(line.productId)?.seller.sellerProfile?.storeName),
+      ),
+    ),
+  ];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">

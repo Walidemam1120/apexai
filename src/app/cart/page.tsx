@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { getI18n, pick } from '@/lib/i18n';
 import { money } from '@/lib/money';
+import { localizeStoreName } from '@/lib/seed-content';
 import { readCart } from '@/lib/cart';
 import { priceCart } from '@/lib/pricing';
 import { updateLine, removeLine } from '@/app/actions/cart';
@@ -72,7 +73,7 @@ export default async function CartPage() {
                       <p className="mt-0.5 text-[11px] font-semibold text-ink-400">
                         {t('size')}: {line.size} · {t('color')}: {line.color}
                       </p>
-                      <p className="text-[11px] text-ink-400">{product.seller.sellerProfile?.storeName}</p>
+                      <p className="text-[11px] text-ink-400">{localizeStoreName(lang, product.seller.sellerProfile?.storeName)}</p>
                     </div>
                     <div className="text-end">
                       <div className="text-sm font-extrabold text-ink-900">{money(line.lineTotal, lang)}</div>

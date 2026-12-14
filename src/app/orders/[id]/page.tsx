@@ -6,6 +6,7 @@ import { money, percent } from '@/lib/money';
 import { requireUser } from '@/lib/auth';
 import { piConfig } from '@/lib/pi';
 import { isPiOnly } from '@/lib/pi-mode';
+import { localizeStoreName } from '@/lib/seed-content';
 import StatusBadge from '@/components/StatusBadge';
 import PiPayButton from '@/components/PiPayButton';
 
@@ -155,7 +156,7 @@ export default async function OrderPage({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 bg-ink-50/60 px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-extrabold text-ink-800">
-                  {sellerOrder.seller.sellerProfile?.storeName ?? sellerOrder.seller.name}
+                  {localizeStoreName(lang, sellerOrder.seller.sellerProfile?.storeName) || sellerOrder.seller.name}
                 </span>
                 <StatusBadge status={sellerOrder.status} t={t} />
               </div>
