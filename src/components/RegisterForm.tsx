@@ -84,7 +84,7 @@ export default function RegisterForm({
       <SubmitButton label={labels.cta} className="btn-primary w-full" />
       <p className="text-center text-xs text-ink-500">
         {labels.haveAccount}{' '}
-        <Link href="/login" className="font-bold text-clay-600 underline">
+        <Link href="/login" className="font-bold text-signal-600 underline">
           {labels.login}
         </Link>
       </p>

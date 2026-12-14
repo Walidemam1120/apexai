@@ -19,7 +19,12 @@ export default async function CatalogView({
   const sort = searchParams.sort ?? 'newest';
   const base = mode === 'wholesale' ? '/wholesale' : '/';
 
-  const categories = await prisma.category.findMany({ orderBy: { nameAr: 'asc' } });
+  // Only categories that actually hold something to sell: an empty shelf in the
+  // filter row reads as a broken shop.
+  const categories = await prisma.category.findMany({
+    where: { products: { some: { status: 'active' } } },
+    orderBy: { nameAr: 'asc' },
+  });
 
   const products = await prisma.product.findMany({
     where: {
@@ -49,15 +54,20 @@ export default async function CatalogView({
     take: 60,
   });
 
-  const cheapest = products.length
-    ? products.reduce(
+  // Products the owner has not priced yet are stored at 0 and are left out of
+  // the "starting from" figure instead of making it look free.
+  const priced = products.filter(
+    (product) => Number(mode === 'wholesale' ? product.wholesalePrice : product.retailPrice) > 0,
+  );
+  const cheapest = priced.length
+    ? priced.reduce(
         (min, product) =>
           (mode === 'wholesale' ? product.wholesalePrice : product.retailPrice).lt(min)
             ? mode === 'wholesale'
               ? product.wholesalePrice
               : product.retailPrice
             : min,
-        mode === 'wholesale' ? products[0].wholesalePrice : products[0].retailPrice,
+        mode === 'wholesale' ? priced[0].wholesalePrice : priced[0].retailPrice,
       )
     : null;
 
@@ -75,19 +85,19 @@ export default async function CatalogView({
 
   return (
     <div>
-      <section className="border-b border-ink-100 bg-white">
+      <section className="border-b border-ink-950 bg-ink-950 text-white">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 md:grid-cols-[1.15fr_0.85fr] md:py-14">
           <div>
             <div className="flex items-center gap-2">
-              <span className="badge bg-clay-50 text-clay-700">{t('youth_tagline')}</span>
-              <span className="badge bg-ink-100 text-ink-600">
+              <span className="badge bg-signal-500 text-white">{t('youth_tagline')}</span>
+              <span className="badge border border-white/25 text-white/80">
                 {mode === 'wholesale' ? t('wholesale_store_title') : t('retail_store_title')}
               </span>
             </div>
-            <h1 className="mt-4 text-3xl font-black leading-[1.25] tracking-tight text-ink-900 md:text-[2.4rem]">
+            <h1 className="mt-4 text-3xl font-black leading-[1.25] tracking-tight text-white md:text-[2.4rem]">
               {mode === 'wholesale' ? t('wholesale_store_title') : t('hero_title')}
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-500">
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-300">
               {mode === 'wholesale' ? t('wholesale_store_sub') : t('hero_sub')}
             </p>
             <form action={base} className="mt-6 flex max-w-lg gap-2">
@@ -95,11 +105,11 @@ export default async function CatalogView({
                 name="q"
                 defaultValue={q}
                 placeholder={t('search_placeholder')}
-                className="input"
+                className="input border-white/15 bg-white/5 text-white placeholder:text-white/40 focus:border-white/70"
                 aria-label={t('search')}
               />
               {cat && <input type="hidden" name="cat" value={cat} />}
-              <button type="submit" className="btn-primary shrink-0">
+              <button type="submit" className="btn shrink-0 bg-white text-ink-950 hover:bg-ink-100">
                 {t('search')}
               </button>
             </form>
@@ -107,7 +117,7 @@ export default async function CatalogView({
               <Link
                 href="/"
                 className={`rounded-full border px-3.5 py-1.5 ${
-                  mode === 'retail' ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-200 bg-white text-ink-600'
+                  mode === 'retail' ? 'border-white bg-white text-ink-950' : 'border-white/25 text-white/80 hover:border-white/60'
                 }`}
               >
                 {t('section_retail')}
@@ -115,7 +125,7 @@ export default async function CatalogView({
               <Link
                 href="/wholesale"
                 className={`rounded-full border px-3.5 py-1.5 ${
-                  mode === 'wholesale' ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-200 bg-white text-ink-600'
+                  mode === 'wholesale' ? 'border-white bg-white text-ink-950' : 'border-white/25 text-white/80 hover:border-white/60'
                 }`}
               >
                 {t('section_wholesale')}
@@ -123,27 +133,54 @@ export default async function CatalogView({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="card p-4">
-              <div className="text-[11px] font-bold text-ink-400">{t('nav_home')}</div>
-              <div className="mt-1 text-2xl font-black text-ink-900">{products.length}</div>
-              <div className="mt-1 text-[11px] text-ink-500">{t('products_count')}</div>
-            </div>
-            <div className="card p-4">
-              <div className="text-[11px] font-bold text-ink-400">{t('starting_from')}</div>
-              <div className="mt-1 text-2xl font-black text-clay-600">{cheapest ? money(cheapest, lang) : '—'}</div>
-              <div className="mt-1 text-[11px] text-ink-500">{mode === 'wholesale' ? t('wholesale') : t('retail')}</div>
+          <div className="space-y-3">
+            <div className="relative overflow-hidden rounded-2xl border border-white/15">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/uploads/catalogue/tracksuit-pair-front.jpg"
+                alt=""
+                className="aspect-[16/11] w-full object-cover object-[50%_28%] md:aspect-[4/5] md:object-center"
+                decoding="async"
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950 via-ink-950/80 to-transparent p-4 pt-24">
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-signal-300">{t('newest')}</div>
+                    <div className="mt-1 text-xl font-black text-white">
+                      {products.length}{' '}
+                      <span className="text-xs font-bold text-ink-300">{t('products_count')}</span>
+                    </div>
+                  </div>
+                  <div className="text-end">
+                    <div className="text-[10px] font-bold text-ink-300">{t('starting_from')}</div>
+                    <div className={`text-base font-black ${cheapest ? 'text-white' : 'text-signal-200'}`}>
+                      {cheapest ? money(cheapest, lang) : t('prices_coming')}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
             {mode === 'wholesale' ? (
-              <Link href="/" className="card col-span-full p-4">
-                <div className="text-[11px] font-bold text-clay-600">{t('retail_store_title')}</div>
-                <div className="mt-1 text-sm font-bold text-ink-900">{t('browse_retail')} →</div>
-                <div className="mt-1 text-[11px] text-ink-400">{t('retail_store_sub')}</div>
+              <Link
+                href="/"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/5 px-4 py-3 hover:border-white/40"
+              >
+                <div>
+                  <div className="text-[11px] font-bold text-signal-300">{t('retail_store_title')}</div>
+                  <div className="mt-0.5 text-sm font-bold text-white">{t('browse_retail')} ←</div>
+                </div>
+                <span aria-hidden="true" className="text-lg text-white/40">↔</span>
               </Link>
             ) : (
-              <Link href="/wholesale" className="card col-span-full p-4">
-                <div className="text-[11px] font-bold text-clay-600">{t('wholesale_store_title')}</div>
-                <div className="mt-1 text-sm font-bold text-ink-900">{t('browse_wholesale')} →</div>
+              <Link
+                href="/wholesale"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/5 px-4 py-3 hover:border-white/40"
+              >
+                <div>
+                  <div className="text-[11px] font-bold text-signal-300">{t('wholesale_store_title')}</div>
+                  <div className="mt-0.5 text-sm font-bold text-white">{t('browse_wholesale')} ←</div>
+                </div>
+                <span aria-hidden="true" className="text-lg text-white/40">↔</span>
               </Link>
             )}
           </div>
@@ -155,7 +192,7 @@ export default async function CatalogView({
           <Link
             href={withQuery({ cat: '' })}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
-              cat === '' ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-200 bg-white text-ink-600 hover:border-ink-400'
+              cat === '' ? 'border-ink-950 bg-ink-950 text-white' : 'border-ink-200 bg-white text-ink-600 hover:border-ink-400'
             }`}
           >
             {t('all_categories')}
@@ -166,7 +203,7 @@ export default async function CatalogView({
               href={withQuery({ cat: category.slug })}
               className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 cat === category.slug
-                  ? 'border-ink-900 bg-ink-900 text-white'
+                  ? 'border-ink-950 bg-ink-950 text-white'
                   : 'border-ink-200 bg-white text-ink-600 hover:border-ink-400'
               }`}
             >
@@ -200,7 +237,7 @@ export default async function CatalogView({
               <Link
                 key={value}
                 href={withQuery({ sort: value })}
-                className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-1 ${sort === value ? 'bg-ink-900 text-white' : 'hover:bg-ink-100'}`}
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2 py-1 ${sort === value ? 'bg-ink-950 text-white' : 'hover:bg-ink-100'}`}
               >
                 {label}
               </Link>

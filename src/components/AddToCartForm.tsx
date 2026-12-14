@@ -131,7 +131,7 @@ export default function AddToCartForm({
       <div className="flex items-center gap-3">
         <SubmitButton label={labels.add} className="btn-accent flex-1" />
         {state.ok && (
-          <Link href="/cart" className="text-xs font-bold text-clay-600 underline">
+          <Link href="/cart" className="text-xs font-bold text-signal-600 underline">
             {labels.cart} →
           </Link>
         )}

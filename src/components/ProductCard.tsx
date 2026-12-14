@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Prisma } from '@prisma/client';
-import { money } from '@/lib/money';
+import { isPricePending, money } from '@/lib/money';
 import { pick, type Lang, type Dict } from '@/lib/i18n';
 import { localizeStoreName } from '@/lib/seed-content';
 
@@ -33,27 +33,35 @@ export default function ProductCard({
   const image = product.images[0]?.url;
   const href = `${mode === 'wholesale' ? '/wholesale' : ''}/product/${product.id}`;
   const primaryPrice = mode === 'wholesale' ? product.wholesalePrice : product.retailPrice;
+  const pending = isPricePending(primaryPrice);
 
   return (
-    <Link href={href} className="group card overflow-hidden transition-shadow hover:shadow-lg">
-      <div className="relative aspect-[4/5] w-full overflow-hidden bg-ink-100">
+    <Link href={href} className="group card overflow-hidden transition-colors hover:border-ink-400">
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-marl-200">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={image}
             alt={pick(lang, product.titleAr, product.titleEn)}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-ink-100 to-ink-200 text-2xl font-black text-ink-300">
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-marl-200 to-marl-300 text-2xl font-black text-ink-300">
             apexai
           </div>
         )}
-        <span className="absolute end-2 top-2 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-ink-700 shadow-sm">
+        {/* The red piping, as a hairline that shows on hover. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-signal-500 opacity-0 transition-opacity group-hover:opacity-100"
+        />
+        <span className="absolute end-2 top-2 rounded-full bg-ink-950/90 px-2.5 py-1 text-[11px] font-bold text-white">
           {pick(lang, product.category.nameAr, product.category.nameEn)}
         </span>
         {product.stock === 0 && (
-          <span className="absolute inset-x-0 bottom-0 bg-ink-900/80 py-1.5 text-center text-[11px] font-bold text-white">
+          <span className="absolute inset-x-0 bottom-0 bg-ink-950/85 py-1.5 text-center text-[11px] font-bold text-white">
             {t('out_of_stock')}
           </span>
         )}
@@ -63,9 +71,13 @@ export default function ProductCard({
           {pick(lang, product.titleAr, product.titleEn)}
         </h3>
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-base font-extrabold text-ink-900">{money(primaryPrice, lang)}</span>
-          {mode === 'wholesale' && (
-            <span className="rounded-full bg-clay-50 px-2 py-0.5 text-[11px] font-bold text-clay-700">
+          {pending ? (
+            <span className="badge bg-signal-50 text-signal-700">{t('price_pending')}</span>
+          ) : (
+            <span className="text-base font-extrabold text-ink-900">{money(primaryPrice, lang)}</span>
+          )}
+          {mode === 'wholesale' && !pending && (
+            <span className="rounded-full bg-signal-50 px-2 py-0.5 text-[11px] font-bold text-signal-700">
               {t('wholesale')}
             </span>
           )}

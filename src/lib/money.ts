@@ -24,6 +24,14 @@ export function money(value: Prisma.Decimal.Value, lang: Lang): string {
   return lang === 'ar' ? `${text} ج.م` : `EGP ${text}`;
 }
 
+/**
+ * A price the owner has not set yet is stored as 0. The storefront says
+ * "price to be set" instead of printing a number nobody agreed to.
+ */
+export function isPricePending(value: Prisma.Decimal.Value): boolean {
+  return Number(value) <= 0;
+}
+
 export function percent(value: Prisma.Decimal.Value): string {
   const n = Number(value);
   return `${Number.isInteger(n) ? n : n.toFixed(2)}%`;

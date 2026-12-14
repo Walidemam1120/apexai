@@ -6,6 +6,7 @@ import { localizeStoreName } from '@/lib/seed-content';
 import { readCart } from '@/lib/cart';
 import { priceCart } from '@/lib/pricing';
 import { updateLine, removeLine } from '@/app/actions/cart';
+import { isCheckoutHeld } from '@/lib/pi-mode';
 
 export default async function CartPage() {
   const { lang, t } = await getI18n();
@@ -129,9 +130,15 @@ export default async function CartPage() {
               <span className="font-semibold text-ink-500">{t('subtotal')}</span>
               <span className="text-xl font-black text-ink-900">{money(priced.total, lang)}</span>
             </div>
-            <Link href="/checkout" className="btn-accent mt-4 w-full">
-              {t('checkout')}
-            </Link>
+            {isCheckoutHeld() ? (
+              <div className="mt-4 rounded-xl border border-signal-200 bg-signal-50 px-3.5 py-3 text-[11px] font-bold leading-relaxed text-signal-700">
+                {t('checkout_held')}
+              </div>
+            ) : (
+              <Link href="/checkout" className="btn-accent mt-4 w-full">
+                {t('checkout')}
+              </Link>
+            )}
             <Link href="/" className="mt-2 block text-center text-xs font-bold text-ink-500 hover:text-ink-900">
               {t('cart_continue')}
             </Link>

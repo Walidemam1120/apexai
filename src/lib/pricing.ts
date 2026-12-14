@@ -49,7 +49,12 @@ export function priceCart(products: PricingProduct[], lines: CartLine[]): Priced
   for (const [productId, totalQty] of totals) {
     const product = byId.get(productId);
     if (!product) continue;
-    const wholesale = product.wholesaleMinQty > 0 && totalQty >= product.wholesaleMinQty;
+    // A wholesale price the owner has not set is 0; never let that turn a
+    // quantity order into free stock - fall back to the retail price instead.
+    const wholesale =
+      product.wholesaleMinQty > 0 &&
+      Number(product.wholesalePrice) > 0 &&
+      totalQty >= product.wholesaleMinQty;
     groups.push({
       productId,
       totalQty,

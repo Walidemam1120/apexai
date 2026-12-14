@@ -14,6 +14,21 @@
  * - the checkout has no cash on delivery.
  */
 
+/**
+ * Demo-price hold. While it is on, the shop is fully browsable and Pi sign-in
+ * works exactly as before, but no order can be placed and every page says why.
+ *
+ * It exists because the prices in this build are demo numbers: at 5 Pi a hoodie,
+ * a real customer paying the market value of Pi would cost the shop about 90% of
+ * the garment. The hold is the difference between a demo storefront and a live
+ * checkout that can take that order.
+ */
+export const CHECKOUT_HOLD_ENV = 'CHECKOUT_HOLD';
+
+export function isCheckoutHeld(): boolean {
+  return (process.env[CHECKOUT_HOLD_ENV] ?? '').trim().toLowerCase() === 'true';
+}
+
 export function isPiOnly(): boolean {
   return (process.env.PI_ONLY_MODE ?? '').trim().toLowerCase() === 'true';
 }

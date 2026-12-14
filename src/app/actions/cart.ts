@@ -26,6 +26,8 @@ export async function addToCart(_prev: CartState, formData: FormData): Promise<C
     include: { variants: true },
   });
   if (!product) return { error: t('order_failed') };
+  // Nothing with no price may enter a cart: it would price at zero.
+  if (Number(product.retailPrice) <= 0) return { error: t('price_pending_note') };
   const valid = product.variants.some((variant) => variant.size === size && variant.color === color);
   if (!valid) return { error: t('invalid_variant') };
 

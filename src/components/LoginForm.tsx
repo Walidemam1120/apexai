@@ -32,7 +32,7 @@ export default function LoginForm({
       <SubmitButton label={labels.cta} className="btn-primary w-full" />
       <p className="text-center text-xs text-ink-500">
         {labels.noAccount}{' '}
-        <Link href="/register" className="font-bold text-clay-600 underline">
+        <Link href="/register" className="font-bold text-signal-600 underline">
           {labels.register}
         </Link>
       </p>

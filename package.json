@@ -14,7 +14,8 @@
     "e2e": "node scripts/e2e.mjs",
     "postinstall": "prisma generate",
     "vercel-build": "prisma generate && prisma migrate deploy && next build",
-    "e2e:pi-only": "node scripts/e2e-pi-only.mjs"
+    "e2e:pi-only": "node scripts/e2e-pi-only.mjs",
+    "catalogue:import": "node scripts/catalogue-import.mjs"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

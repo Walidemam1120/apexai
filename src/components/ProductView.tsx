@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { getI18n, pick } from '@/lib/i18n';
-import { money } from '@/lib/money';
+import { isPricePending, money } from '@/lib/money';
+import { isCheckoutHeld } from '@/lib/pi-mode';
 import { localizeDescription, localizeStoreName } from '@/lib/seed-content';
 import AddToCartForm from './AddToCartForm';
 import type { StoreMode } from './ProductCard';
@@ -26,6 +27,11 @@ export default async function ProductView({ id, mode }: { id: string; mode: Stor
   const colors = [...new Set(product.variants.map((variant) => variant.color))];
   const title = pick(lang, product.titleAr, product.titleEn);
   const primaryPrice = mode === 'wholesale' ? product.wholesalePrice : product.retailPrice;
+  const pending = isPricePending(primaryPrice);
+  const demoPrices = isCheckoutHeld();
+  // No wholesale price yet: the chip and the order form must show the retail
+  // price, which is what the server charges until a wholesale price is set.
+  const wholesalePending = isPricePending(product.wholesalePrice);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -58,7 +64,7 @@ export default async function ProductView({ id, mode }: { id: string; mode: Stor
               {product.images.slice(1, 5).map((image) => (
                 <div key={image.id} className="card aspect-square overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={image.url} alt="" className="h-full w-full object-cover" />
+                  <img src={image.url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 </div>
               ))}
             </div>
@@ -71,7 +77,7 @@ export default async function ProductView({ id, mode }: { id: string; mode: Stor
               <span className="badge bg-ink-100 text-ink-600">
                 {pick(lang, product.category.nameAr, product.category.nameEn)}
               </span>
-              <span className="badge bg-clay-50 text-clay-700">
+              <span className="badge bg-signal-50 text-signal-700">
                 {mode === 'wholesale' ? t('wholesale_store_title') : t('retail_store_title')}
               </span>
             </div>
@@ -89,7 +95,18 @@ export default async function ProductView({ id, mode }: { id: string; mode: Stor
               <span className="text-xs font-bold text-ink-500">
                 {mode === 'wholesale' ? t('wholesale') : t('retail')}
               </span>
-              <span className="text-lg font-extrabold text-ink-900">{money(primaryPrice, lang)}</span>
+              {pending ? (
+                <span className="badge bg-signal-50 text-signal-700">{t('price_pending')}</span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  {demoPrices && (
+                    <span className="rounded-full bg-signal-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-signal-700">
+                      {t('demo_prices_title')}
+                    </span>
+                  )}
+                  <span className="text-lg font-extrabold text-ink-900">{money(primaryPrice, lang)}</span>
+                </span>
+              )}
             </div>
             {mode === 'wholesale' && (
               <div className="flex items-center justify-between bg-ink-50 px-4 py-3">
@@ -110,13 +127,18 @@ export default async function ProductView({ id, mode }: { id: string; mode: Stor
             </div>
           </div>
 
+          {pending ? (
+            <div className="rounded-xl border border-signal-200 bg-signal-50 px-4 py-3 text-sm font-semibold text-signal-700">
+              {t('price_pending_note')}
+            </div>
+          ) : (
           <AddToCartForm
             productId={product.id}
             sizes={sizes}
             colors={colors}
             stock={product.stock}
             retailLabel={money(product.retailPrice, lang)}
-            wholesaleLabel={money(product.wholesalePrice, lang)}
+            wholesaleLabel={money(wholesalePending ? product.retailPrice : product.wholesalePrice, lang)}
             wholesaleMinQty={product.wholesaleMinQty}
             mode={mode}
             labels={{
@@ -131,6 +153,12 @@ export default async function ProductView({ id, mode }: { id: string; mode: Stor
               minQty: t('min_order_qty'),
             }}
           />
+          )}
+          {demoPrices && (
+            <p className="rounded-xl bg-ink-50 px-3.5 py-2.5 text-[11px] font-semibold leading-relaxed text-ink-600">
+              {t('demo_price_note')}
+            </p>
+          )}
           <p className="text-[11px] text-ink-400">{t('pricing_note')}</p>
         </div>
       </div>

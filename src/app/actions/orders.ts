@@ -7,6 +7,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { getI18n } from '@/lib/i18n';
 import { prisma } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
+import { isCheckoutHeld } from '@/lib/pi-mode';
 
 export type CheckoutState = { error?: string };
 
@@ -16,6 +17,9 @@ function clean(value: FormDataEntryValue | null): string {
 
 export async function placeOrder(_prev: CheckoutState, formData: FormData): Promise<CheckoutState> {
   const { t } = await getI18n();
+  // The button is hidden while the demo prices are in place; this is the part
+  // that actually refuses the order, so a stale tab cannot place one either.
+  if (isCheckoutHeld()) return { error: t('checkout_held') };
   const user = await getCurrentUser();
   if (!user) return { error: t('login_required') };
   if (user.role === 'admin') return { error: t('no_permission') };

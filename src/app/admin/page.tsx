@@ -51,7 +51,7 @@ export default async function AdminDashboard() {
       <div className="card overflow-hidden">
         <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
           <h2 className="text-sm font-extrabold text-ink-900">{t('admin_orders')}</h2>
-          <Link href="/admin/orders" className="text-xs font-bold text-clay-600 hover:underline">
+          <Link href="/admin/orders" className="text-xs font-bold text-signal-600 hover:underline">
             {t('view_all')}
           </Link>
         </div>

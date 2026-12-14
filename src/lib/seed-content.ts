@@ -1,4 +1,5 @@
 import type { Lang } from './i18n';
+import { catalogueDescriptionsByImage } from '../../prisma/catalogue.mjs';
 
 /**
  * English copy for the seeded demo catalogue.
@@ -19,6 +20,9 @@ import type { Lang } from './i18n';
  */
 
 const descriptionsByImage: Record<string, string> = {
+  // The shop's own stock, read straight from prisma/catalogue.mjs so the English
+  // reading of a product can never drift from the Arabic one.
+  ...(catalogueDescriptionsByImage as Record<string, string>),
   'shirt-white.jpg':
     'Oversized 100% cotton t-shirt with a crew neck, 180 gsm fabric that is not see-through. Made for everyday wear.',
   'shirt-navy.jpg': 'Navy piqué polo with a short button placket and a structured collar, in a relaxed fit.',

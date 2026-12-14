@@ -86,7 +86,7 @@ export default async function SellerProductsPage({ searchParams }: { searchParam
                   </td>
                   <td className="td">
                     <div className="flex items-center gap-2">
-                      <Link href={`/seller/products/${product.id}`} className="text-xs font-bold text-clay-600 hover:underline">
+                      <Link href={`/seller/products/${product.id}`} className="text-xs font-bold text-signal-600 hover:underline">
                         {t('edit_product')}
                       </Link>
                       <form action={deleteProduct}>

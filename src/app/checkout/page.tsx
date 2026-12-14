@@ -6,13 +6,14 @@ import { money } from '@/lib/money';
 import { readCart } from '@/lib/cart';
 import { priceCart } from '@/lib/pricing';
 import { requireUser } from '@/lib/auth';
-import { isPiOnly } from '@/lib/pi-mode';
+import { isCheckoutHeld, isPiOnly } from '@/lib/pi-mode';
 import { localizeStoreName } from '@/lib/seed-content';
 import CheckoutForm from '@/components/CheckoutForm';
 
 export default async function CheckoutPage() {
   const { lang, t } = await getI18n();
   const piOnly = isPiOnly();
+  const held = isCheckoutHeld();
   const user = await requireUser('/checkout');
   if (user.role === 'admin') redirect('/admin');
 
@@ -49,6 +50,15 @@ export default async function CheckoutPage() {
       <h1 className="section-title">{t('checkout_title')}</h1>
       <div className="mt-5 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <div className="card p-5">
+          {held ? (
+            <div className="space-y-2">
+              <p className="text-sm font-extrabold text-signal-700">{t('checkout_held')}</p>
+              <p className="text-xs leading-relaxed text-ink-500">{t('checkout_held_hint')}</p>
+              <Link href="/" className="btn-ghost btn-sm mt-2 inline-flex">
+                {t('cart_continue')}
+              </Link>
+            </div>
+          ) : (
           <CheckoutForm
             piOnly={piOnly}
             piPayLabel={t('pi_payment')}
@@ -63,6 +73,7 @@ export default async function CheckoutPage() {
               note: piOnly ? t('pi_only_pay_note') : t('delivery_note'),
             }}
           />
+          )}
         </div>
 
         <aside className="card h-fit p-5">
