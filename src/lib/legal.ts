@@ -19,8 +19,8 @@ export type LegalDoc = {
   sections: LegalSection[];
 };
 
-const UPDATED_AR = 'آخر تحديث: 13 ديسمبر 2026';
-const UPDATED_EN = 'Last updated: 13 December 2026';
+const UPDATED_AR = 'آخر تحديث: 15 ديسمبر 2026';
+const UPDATED_EN = 'Last updated: 15 December 2026';
 
 export const privacy: { ar: LegalDoc; en: LegalDoc } = {
   ar: {
@@ -71,7 +71,7 @@ export const privacy: { ar: LegalDoc; en: LegalDoc } = {
           'التاجر المسؤول عن الجزء بتاعك في الطلب: بيشوف اسمك، عنوان التوصيل، رقم الموبايل، والمنتجات المطلوبة عنده، عشان يجهّز الطلب ويوصّله. التاجر مش بيشوف بيانات حسابك التانية ولا طلباتك من تجار تانيين.',
           'شبكة Pi (api.minepi.com): بنستخدمها للتحقق من تسجيل الدخول بحساب Pi ولمعالجة المدفوعات بـ Pi. تعامل Pi مع بياناتك بيخضع لشروط وسياسة خصوصية Pi Network.',
           'Vercel: استضافة الموقع. Neon: استضافة قاعدة بيانات PostgreSQL اللي فيها البيانات.',
-          'شركة توصيل أو محصّل: مفيش شركة توصيل مربوطة بالتطبيق دلوقتي؛ التوصيل والتحصيل (الدفع عند الاستلام) بيتم عن طريق التاجر أو المشغّل.',
+          'شركة توصيل أو محصّل: مفيش شركة توصيل مربوطة بالتطبيق دلوقتي، والتوصيل بيتفق عليه مع التاجر أو المشغّل. الدفع بـ Pi بيتم على شبكة Pi، ومفيش تحصيل نقدي من خلال التطبيق.',
           'الجهات الرسمية: لو مطلوب مننا قانونًا نشارك البيانات.',
         ],
         paragraphs: ['مفيش بيع لبياناتك، ومفيش مشاركة مع جهات إعلانية.'],
@@ -161,7 +161,7 @@ export const privacy: { ar: LegalDoc; en: LegalDoc } = {
           'The seller responsible for your part of an order sees your name, delivery address, phone number and the items you bought from them, so they can prepare and deliver it. Sellers do not see your account details or your orders from other sellers.',
           'Pi Network (api.minepi.com): used to verify Pi sign-in and to process Pi payments. Pi Network handles that data under its own terms and privacy policy.',
           'Vercel: website hosting. Neon: managed PostgreSQL database hosting where the data lives.',
-          'Delivery and collection: no courier is integrated with the app today; delivery and cash collection are handled by the seller or the operator.',
+          'Delivery and collection: no courier is integrated with the app today, and delivery is arranged with the seller or the operator. Payment happens on the Pi Network, so there is no cash collection through the app.',
           'Authorities: where we are legally required to disclose.',
         ],
         paragraphs: ['We do not sell your data and we do not share it with advertisers.'],
@@ -239,7 +239,7 @@ export const terms: { ar: LegalDoc; en: LegalDoc } = {
       {
         heading: 'الأسعار والعمولة',
         bullets: [
-          'كل الأسعار بالجنيه المصري (EGP).',
+          'الأسعار الأساسية بالجنيه المصري، وبتتعرض في المتجر بالـ Pi حسب سعر الصرف المضبوط. سعر الصرف بيتثبت على الطلب وقت إنشائه، فتغييره بعد كده مش بيأثر على الطلبات القديمة.',
           'كل منتج له سعر قطاعي وسعر جملة، وسعر الجملة بيتطبق تلقائيًا لما إجمالي كمية المنتج في السلة يوصل الحد الأدنى المحدد من التاجر.',
           'apexai بتاخد عمولة 7% على الطلبات المسلّمة، بتتحسب على قيمة منتجات كل تاجر في الطلب، وصافي التاجر = قيمة منتجاته ناقص العمولة.',
           'العمولة بتتثبّت على الطلب وقت إنشائه، فتغيير النسبة بعد كده مش بيأثر على الطلبات القديمة.',
@@ -248,8 +248,9 @@ export const terms: { ar: LegalDoc; en: LegalDoc } = {
       {
         heading: 'الدفع',
         bullets: [
-          'الدفع عند الاستلام (COD) متاح على كل الطلبات.',
-          'الدفع بـ Pi متاح كخيار تجريبي على صفحة الطلب، وبيتم على شبكة Pi (حاليًا شبكة Testnet بعملة اختبار) وبيخضع لشروط Pi Network وسياساتها. الدفع بـ Pi مش بيغيّر سعر الطلب بالجنيه.',
+          'الدفع بـ Pi هو الطريقة الوحيدة على المتجر ده. مفيش دفع عند الاستلام ولا بوابات دفع تانية.',
+          'الدفع بيتم على شبكة Pi من داخل Pi Browser، وبيخضع لشروط Pi Network وسياساتها. إحنا مش بنشوف مفاتيح محفظتك ولا رصيدك، والطلب بيتعلّم إنه مدفوع بعد ما سيرفر التطبيق يأكد الدفعة مع شبكة Pi.',
+          'المتجر في مرحلته الأولى، والأسعار وسعر الصرف قابلين للتعديل. أي تعديل بيتم قبل إنشاء الطلب، مش بعده.',
           'مفيش بوابات دفع تانية مربوطة بالتطبيق.',
         ],
       },
@@ -334,7 +335,7 @@ export const terms: { ar: LegalDoc; en: LegalDoc } = {
       {
         heading: 'Prices and commission',
         bullets: [
-          'All prices are in Egyptian pounds (EGP).',
+          'Prices are set in Egyptian pounds and shown in the store in Pi at the exchange rate configured for this deployment. The rate is fixed on an order when it is created, so a later change does not affect existing orders.',
           "Every product has a retail price and a wholesale price. The wholesale price applies automatically once the product's total quantity in the cart reaches the seller's minimum.",
           "apexai takes a 7% commission on delivered orders, calculated on the value of each seller's items in the order; the seller's payout is those items minus the commission.",
           'The commission is fixed on the order when it is placed, so changing the rate later does not affect existing orders.',
@@ -343,8 +344,9 @@ export const terms: { ar: LegalDoc; en: LegalDoc } = {
       {
         heading: 'Payment',
         bullets: [
-          'Cash on delivery (COD) is available on every order.',
-          'Pi payment is offered as a test option on the order page. It runs on the Pi Network (currently the Testnet, with test Pi) and is subject to the Pi Network terms and policies. Paying with Pi does not change the order price in EGP.',
+          'Pi is the only payment method on this store. There is no cash on delivery and no other payment gateway.',
+          'Payment is made on the Pi Network from inside Pi Browser and is subject to the Pi Network terms and policies. We never see your wallet keys or your balance. An order is marked paid only after the app server confirms the payment with the Pi Network.',
+          'The store is in its first phase: prices and the Pi rate may change. Any change applies to orders created after it, never to an order already placed.',
           'No other payment provider is connected to the app.',
         ],
       },
