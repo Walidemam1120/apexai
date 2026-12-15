@@ -10,7 +10,7 @@
  */
 
 import { prisma } from './db';
-import { isPiOnly, roleForPiUid } from './pi-mode';
+import { isPiOnly, roleForPi } from './pi-mode';
 
 const PI_API_BASE = 'https://api.minepi.com/v2';
 const DEFAULT_PAYMENT_AMOUNT = '0.01';
@@ -139,7 +139,7 @@ export function piMetadataOrderId(payment: PiPaymentDTO): string {
  */
 export async function piUpsertUser(piUser: PiUserDTO) {
   const piOnly = isPiOnly();
-  const role = piOnly ? roleForPiUid(piUser.uid) : null;
+  const role = piOnly ? roleForPi(piUser.uid, piUser.username) : null;
   const email = `pi-${piUser.uid}@pi.invalid`;
   const name = piUser.username?.trim() || `Pi ${piUser.uid.slice(0, 8)}`;
 

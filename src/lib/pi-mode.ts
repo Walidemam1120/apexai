@@ -89,19 +89,36 @@ function uidList(name: string): string[] {
 }
 
 export const PI_ADMIN_UIDS_ENV = 'PI_ADMIN_UIDS';
+export const PI_ADMIN_USERNAMES_ENV = 'PI_ADMIN_USERNAMES';
 export const PI_SELLER_UIDS_ENV = 'PI_SELLER_UIDS';
 
 export function piAdminUids(): string[] {
   return uidList(PI_ADMIN_UIDS_ENV);
 }
 
+/**
+ * Pi usernames that are admins, compared exactly after trimming and folding
+ * case. Pi usernames are not case-sensitive, so folding avoids a false
+ * negative; there is no prefix, wildcard or substring matching anywhere.
+ */
+export function piAdminUsernames(): string[] {
+  return uidList(PI_ADMIN_USERNAMES_ENV).map((name) => name.toLowerCase());
+}
+
 export function piSellerUids(): string[] {
   return uidList(PI_SELLER_UIDS_ENV);
 }
 
-/** The role a Pi uid gets on sign-in. The allowlists are authoritative. */
-export function roleForPiUid(uid: string): 'admin' | 'seller' | 'customer' {
+/** The role a Pi identity gets on sign-in. The allowlists are authoritative. */
+export function roleForPi(uid: string, username?: string | null): 'admin' | 'seller' | 'customer' {
   if (piAdminUids().includes(uid)) return 'admin';
+  const name = (username ?? '').trim().toLowerCase();
+  if (name.length > 0 && piAdminUsernames().includes(name)) return 'admin';
   if (piSellerUids().includes(uid)) return 'seller';
   return 'customer';
+}
+
+/** Kept for callers that only hold a uid. */
+export function roleForPiUid(uid: string): 'admin' | 'seller' | 'customer' {
+  return roleForPi(uid, null);
 }
