@@ -40,8 +40,10 @@ export function egpPerPi() {
 }
 
 export const catalogueCategories = {
-  hoodies: { nameAr: 'هوديز وسويتشيرتات', nameEn: 'Hoodies' },
+  hoodies: { nameAr: 'هوديز وتيشيرتات', nameEn: 'Hoodies and tees' },
   tracksuits: { nameAr: 'أطقم رياضية', nameEn: 'Tracksuits' },
+  jackets: { nameAr: 'جواكت', nameEn: 'Jackets' },
+  caps: { nameAr: 'كابات', nameEn: 'Caps' },
 };
 
 export const catalogue = [
@@ -180,6 +182,271 @@ export const catalogue = [
     images: [
       '/uploads/catalogue/tracksuit-black-joggers.jpg',
       '/uploads/catalogue/tracksuit-pair-angle.jpg',
+    ],
+  },
+  {
+    key: 'leather-jacket-brown',
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 975.96,
+    pricePi: 6,
+    category: 'jackets',
+    titleAr: 'جاكيت جلد بني بياقة واقفة',
+    titleEn: 'Brown leather jacket with stand collar',
+    descriptionAr:
+      'جاكيت جلد بلون بني غامق بقصة مستقيمة، بياقة واقفة وسحّاب كامل، جيبين أماميين بسحّاب وجيوب جانبية، وحواف مضلعة عند الأساور والحاشية. بطانة خفيفة ولمسة نهائية مطفية.',
+    descriptionEn:
+      'Straight-cut leather jacket in dark brown with a stand collar and a full zip, two zip chest pockets and side pockets, ribbed cuffs and hem, light lining and a matte finish.',
+    colourAr: 'بني',
+    colourEn: 'Brown',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    wholesaleMinQty: 4,
+    stock: 8,
+    images: [
+      '/uploads/catalogue/jacket-leather-brown.jpg',
+    ],
+  },
+  {
+    key: 'knit-halfzip-grey',
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 650.64,
+    pricePi: 4,
+    category: 'hoodies',
+    titleAr: 'بلوفر تريكو رمادي فاتح بنصف سحّاب',
+    titleEn: 'Light grey half-zip knit sweater',
+    descriptionAr:
+      'بلوفر تريكو ناعم بلون رمادي فاتح، بياقة عالية ونصف سحّاب معدني، وحواف مضلعة عند الأساور والحاشية. قصة مستقيمة واسعة شوية، بيتلبس لوحده أو فوق تيشيرت.',
+    descriptionEn:
+      'Soft light grey knit sweater with a high collar and a metal half zip, ribbed cuffs and hem, in a relaxed straight cut that works on its own or over a tee.',
+    colourAr: 'رمادي فاتح',
+    colourEn: 'Light grey',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    wholesaleMinQty: 4,
+    stock: 12,
+    images: [
+      '/uploads/catalogue/knit-halfzip-grey.jpg',
+    ],
+  },
+  {
+    key: 'knit-halfzip-black',
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 650.64,
+    pricePi: 4,
+    category: 'hoodies',
+    titleAr: 'بلوفر تريكو أسود بنصف سحّاب',
+    titleEn: 'Black half-zip knit sweater',
+    descriptionAr:
+      'بلوفر تريكو أسود بنفس القصة: ياقة عالية، نصف سحّاب معدني، وحواف مضلعة عند الأساور والحاشية. قماش تريكو ثقيل شوية بملمس ناعم.',
+    descriptionEn:
+      'Black knit sweater in the same cut: high collar, metal half zip and ribbed cuffs and hem, in a slightly heavier knit with a soft hand.',
+    colourAr: 'أسود',
+    colourEn: 'Black',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    wholesaleMinQty: 4,
+    stock: 12,
+    images: [
+      '/uploads/catalogue/knit-halfzip-black.jpg',
+    ],
+  },
+  {
+    key: 'shirt-jacket-black',
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 975.96,
+    pricePi: 6,
+    category: 'jackets',
+    titleAr: 'قميص جاكيت أسود بجيبين أماميين',
+    titleEn: 'Black shirt-jacket with two chest pockets',
+    descriptionAr:
+      'قميص جاكيت أسود بأزرار، بياقة كلاسيكية وجيبين أماميين بغطاء، وأكمام طويلة بحواف. قماش سميك شوية، وبيتلبس مقفول أو مفتوح فوق تيشيرت.',
+    descriptionEn:
+      'Button-through black shirt-jacket with a classic collar, two flapped chest pockets and long cuffed sleeves. Slightly heavy fabric, worn buttoned or open over a tee.',
+    colourAr: 'أسود',
+    colourEn: 'Black',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    wholesaleMinQty: 4,
+    stock: 10,
+    images: [
+      '/uploads/catalogue/shacket-black.jpg',
+    ],
+  },
+  {
+    key: 'tracksuit-blue-piped',
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 1138.62,
+    pricePi: 7,
+    category: 'tracksuits',
+    titleAr: 'طقم رياضي أزرق بحواف بيضاء',
+    titleEn: 'Blue tracksuit with white piping',
+    descriptionAr:
+      'طقم رياضي من قطعتين بلون أزرق: هودي بسحّاب كامل وقلنسوة، وبنطلون رياضي بحزام مطاطي ورباط. خطوط بيضاء على الكتفين والجيب وعلى جوانب البنطلون، وحواف مضلعة عند الأساور والكعب.',
+    descriptionEn:
+      'Two-piece tracksuit in blue: full-zip hoodie with a lined hood, and joggers with an elastic drawstring waist. White piping along the shoulders, pocket and leg sides, with ribbed cuffs and hems.',
+    colourAr: 'أزرق',
+    colourEn: 'Blue',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    wholesaleMinQty: 4,
+    stock: 10,
+    images: [
+      '/uploads/catalogue/tracksuit-blue-pair.jpg',
+    ],
+  },
+  {
+    key: 'tracksuit-tan-striped',
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 1138.62,
+    pricePi: 7,
+    category: 'tracksuits',
+    titleAr: 'طقم رياضي بني فاتح بخطوط بيضاء عريضة',
+    titleEn: 'Tan tracksuit with wide white stripes',
+    descriptionAr:
+      'طقم رياضي بلون بني فاتح: هودي بسحّاب كامل وقلنسوة، وبنطلون بحزام مطاطي ورباط. خطوط بيضاء عريضة على الأكمام وجوانب البنطلون، وطبعة خطية صغيرة على الصدر والبنطلون.',
+    descriptionEn:
+      'Two-piece tracksuit in tan: full-zip hoodie with a lined hood, and joggers with an elastic drawstring waist. Wide white stripes down the sleeves and legs, with a small script print on the chest and the leg.',
+    colourAr: 'بني فاتح',
+    colourEn: 'Tan',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    wholesaleMinQty: 4,
+    stock: 10,
+    images: [
+      '/uploads/catalogue/tracksuit-tan-pair.jpg',
+    ],
+  },
+  {
+    key: 'tracksuit-black-piped',
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 1138.62,
+    pricePi: 7,
+    category: 'tracksuits',
+    titleAr: 'طقم رياضي أسود بحواف بيضاء',
+    titleEn: 'Black tracksuit with white piping',
+    descriptionAr:
+      'طقم رياضي أسود من قطعتين: هودي بسحّاب كامل وقلنسوة وجيب كنغر، وبنطلون رياضي بحزام مطاطي ورباط. حواف بيضاء رفيعة على الكتفين والجيب وجوانب البنطلون.',
+    descriptionEn:
+      'Two-piece black tracksuit: full-zip hoodie with a lined hood and kangaroo pocket, and joggers with an elastic drawstring waist. Fine white piping along the shoulders, pocket and leg sides.',
+    colourAr: 'أسود',
+    colourEn: 'Black',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    wholesaleMinQty: 4,
+    stock: 10,
+    images: [
+      '/uploads/catalogue/tracksuit-black-piped-front.jpg',
+      '/uploads/catalogue/tracksuit-black-piped-hanging.jpg',
+    ],
+  },
+  {
+    key: 'tracksuit-brown-piped',
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 1138.62,
+    pricePi: 7,
+    category: 'tracksuits',
+    titleAr: 'طقم رياضي بني بحواف بيضاء',
+    titleEn: 'Brown tracksuit with white piping',
+    descriptionAr:
+      'طقم رياضي بلون بني غامق: هودي بسحّاب كامل وقلنسوة، وبنطلون بحزام مطاطي ورباط. حواف بيضاء رفيعة على الأكمام وجوانب البنطلون، وقصة مستقيمة.',
+    descriptionEn:
+      'Two-piece tracksuit in dark brown: full-zip hoodie with a lined hood, and joggers with an elastic drawstring waist. Fine white piping on the sleeves and leg sides, straight cut.',
+    colourAr: 'بني',
+    colourEn: 'Brown',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    wholesaleMinQty: 4,
+    stock: 10,
+    images: [
+      '/uploads/catalogue/tracksuit-brown-piped-front.jpg',
+    ],
+  },
+  {
+    key: 'cap-black-leather-front',
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 162.66,
+    pricePi: 1,
+    category: 'caps',
+    titleAr: 'كاب أسود بواجهة جلدية وطبعة حروف',
+    titleEn: 'Black cap with leather front panel',
+    descriptionAr:
+      'كاب ستة قطع بلون أسود، بواجهة بملمس الجلد وطبعة حروف بارزة عليها، وحافة منحنية. الحجم بيتظبط من ورا.',
+    descriptionEn:
+      'Six-panel black cap with a leather-feel front panel, raised lettering across it and a curved brim. Adjustable at the back.',
+    colourAr: 'أسود',
+    colourEn: 'Black',
+    sizes: ['مقاس واحد'],
+    wholesaleMinQty: 4,
+    stock: 20,
+    images: [
+      '/uploads/catalogue/cap-black-leather-front.jpg',
+    ],
+  },
+  {
+    key: 'cap-charcoal-patch',
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 162.66,
+    pricePi: 1,
+    category: 'caps',
+    titleAr: 'كاب فحمي برقعة جلدية بنية',
+    titleEn: 'Charcoal cap with a brown leather patch',
+    descriptionAr:
+      'كاب ستة قطع بلون فحمي غامق، برقعة جلدية بنية على الواجهة وحافة منحنية. الحجم بيتظبط من ورا.',
+    descriptionEn:
+      'Six-panel cap in dark charcoal with a brown leather patch on the front and a curved brim. Adjustable at the back.',
+    colourAr: 'فحمي',
+    colourEn: 'Charcoal',
+    sizes: ['مقاس واحد'],
+    wholesaleMinQty: 4,
+    stock: 20,
+    images: [
+      '/uploads/catalogue/cap-charcoal-patch.jpg',
+    ],
+  },
+  {
+    key: 'cap-white-patch',
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 162.66,
+    pricePi: 1,
+    category: 'caps',
+    titleAr: 'كاب أبيض برقعة جلدية بنية',
+    titleEn: 'White cap with a brown leather patch',
+    descriptionAr:
+      'كاب قطن أبيض برقعة جلدية بنية على الواجهة، خياطة ظاهرة وحافة منحنية. الحجم بيتظبط من ورا.',
+    descriptionEn:
+      'White cotton cap with a brown leather patch on the front, visible stitching and a curved brim. Adjustable at the back.',
+    colourAr: 'أبيض',
+    colourEn: 'White',
+    sizes: ['مقاس واحد'],
+    wholesaleMinQty: 4,
+    stock: 20,
+    images: [
+      '/uploads/catalogue/cap-white-patch.jpg',
+    ],
+  },
+  {
+    key: 'cap-cream-black-brim',
+    // THE PRICE, in EGP - the one number to edit. The storefront converts it
+    // with the deployment's own rate; pricePi is what it must read as there.
+    priceEgp: 162.66,
+    pricePi: 1,
+    category: 'caps',
+    titleAr: 'كاب كريمي بحافة سوداء',
+    titleEn: 'Cream cap with a black brim',
+    descriptionAr:
+      'كاب بلون كريمي وحافة سوداء متباينة، بتطريز خطي على الواجهة وفتحات تهوية على التاج. الحجم بيتظبط من ورا.',
+    descriptionEn:
+      'Cream cap with a contrasting black brim, script embroidery on the front and vent eyelets on the crown. Adjustable at the back.',
+    colourAr: 'كريمي',
+    colourEn: 'Cream',
+    sizes: ['مقاس واحد'],
+    wholesaleMinQty: 4,
+    stock: 20,
+    images: [
+      '/uploads/catalogue/cap-cream-black-brim.jpg',
     ],
   },
 ];
