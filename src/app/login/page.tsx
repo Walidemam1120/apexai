@@ -1,8 +1,10 @@
 import { getI18n } from '@/lib/i18n';
 import LoginForm from '@/components/LoginForm';
 import PiSignInButton from '@/components/PiSignInButton';
+import PiOAuthSignInButton from '@/components/PiOAuthSignInButton';
 import { piConfig } from '@/lib/pi';
 import { isPiOnly } from '@/lib/pi-mode';
+import { piOAuthConfigured } from '@/lib/pi-oauth';
 import { redirect } from 'next/navigation';
 import { getCurrentUser, homeForRole } from '@/lib/auth';
 
@@ -11,6 +13,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { t } = await getI18n();
   const pi = piConfig();
   const piOnly = isPiOnly();
+  const oauthReady = piOAuthConfigured();
   const user = await getCurrentUser();
   if (user) redirect(homeForRole(user.role));
 
@@ -59,6 +62,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                   hint: t('pi_browser_hint'),
                 }}
               />
+              {oauthReady && (
+                <div className="mt-2">
+                  <PiOAuthSignInButton next={next} label={t('pi_oauth_cta')} />
+                </div>
+              )}
             </div>
           </div>
         )}
