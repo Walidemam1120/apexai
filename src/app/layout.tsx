@@ -5,7 +5,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import HydrationMarker from '@/components/HydrationMarker';
 import DemoPriceBanner from '@/components/DemoPriceBanner';
-import { isCheckoutHeld } from '@/lib/pi-mode';
+import { isCheckoutHeld, isPiOnly } from '@/lib/pi-mode';
 
 export const metadata: Metadata = {
   title: 'apexai — سوق الملابس بالجملة والقطاعي',
@@ -20,7 +20,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <HydrationMarker />
         <div className="flex min-h-screen flex-col">
           <Header />
-          {isCheckoutHeld() && <DemoPriceBanner />}
+          {(isCheckoutHeld() || isPiOnly()) && <DemoPriceBanner />}
           <main className="flex-1">{children}</main>
           <Footer />
         </div>
