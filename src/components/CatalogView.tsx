@@ -22,13 +22,16 @@ export default async function CatalogView({
   // Only categories that actually hold something to sell: an empty shelf in the
   // filter row reads as a broken shop.
   const categories = await prisma.category.findMany({
-    where: { products: { some: { status: 'active' } } },
+    where: { products: { some: { status: 'active', NOT: { seller: { sellerProfile: { is: { marketplace: true } } } } } } },
     orderBy: { nameAr: 'asc' },
   });
 
   const products = await prisma.product.findMany({
     where: {
       status: 'active',
+      // Merchant products live in their own section (/merchants), not on the
+      // store's own shelves.
+      NOT: { seller: { sellerProfile: { is: { marketplace: true } } } },
       ...(cat ? { category: { slug: cat } } : {}),
       ...(q
         ? {
@@ -130,6 +133,12 @@ export default async function CatalogView({
               >
                 {t('section_wholesale')}
               </Link>
+              <Link
+                href="/merchants"
+                className="rounded-full border border-white/25 px-3.5 py-1.5 text-white/80 hover:border-white/60"
+              >
+                {t('section_merchants')}
+              </Link>
             </div>
           </div>
 
@@ -183,6 +192,16 @@ export default async function CatalogView({
                 <span aria-hidden="true" className="text-lg text-white/40">↔</span>
               </Link>
             )}
+            <Link
+              href="/merchants"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/5 px-4 py-3 hover:border-white/40"
+            >
+              <div>
+                <div className="text-[11px] font-bold text-signal-300">{t('section_merchants')}</div>
+                <div className="mt-0.5 text-sm font-bold text-white">{t('merchants_sub')}</div>
+              </div>
+              <span aria-hidden="true" className="shrink-0 text-lg text-white/40">←</span>
+            </Link>
           </div>
         </div>
       </section>

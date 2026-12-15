@@ -10,7 +10,7 @@ export default async function AdminDashboard() {
   const { lang, t } = await getI18n();
   const commissionRate = await getCommissionRate();
 
-  const [sales, commission, openOrders, customers, sellers, recentOrders, pendingSellers] = await Promise.all([
+  const [sales, commission, openOrders, customers, sellers, recentOrders, pendingSellers, pendingProducts] = await Promise.all([
     prisma.order.aggregate({ where: { status: { not: 'cancelled' } }, _sum: { total: true }, _count: true }),
     prisma.sellerOrder.aggregate({ where: { status: { not: 'cancelled' } }, _sum: { commissionAmount: true } }),
     prisma.order.count({ where: { status: { in: ['pending', 'confirmed'] } } }),
@@ -18,6 +18,9 @@ export default async function AdminDashboard() {
     prisma.sellerProfile.count(),
     prisma.order.findMany({ orderBy: { createdAt: 'desc' }, take: 5, include: { customer: true, sellerOrders: true } }),
     prisma.sellerProfile.count({ where: { status: 'pending' } }),
+    prisma.product.count({
+      where: { approval: 'pending', seller: { sellerProfile: { is: { marketplace: true } } } },
+    }),
   ]);
 
   const cards = [
@@ -38,6 +41,15 @@ export default async function AdminDashboard() {
           </div>
         ))}
       </div>
+
+      {pendingProducts > 0 && (
+        <div className="rounded-2xl border border-signal-200 bg-signal-50 px-4 py-3 text-sm font-bold text-signal-800">
+          {pendingProducts} {t('admin_pending_merchants')} ·{' '}
+          <Link href="/admin/merchants" className="underline">
+            {t('view_all')}
+          </Link>
+        </div>
+      )}
 
       {pendingSellers > 0 && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800">

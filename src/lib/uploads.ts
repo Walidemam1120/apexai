@@ -25,3 +25,20 @@ export async function saveUploadedImage(file: File): Promise<{ ok: true; url: st
   await writeFile(path.join(UPLOAD_DIR, name), bytes);
   return { ok: true, url: `/uploads/${name}` };
 }
+
+/**
+ * Merchant product photos are kept in the database, not on disk: the live
+ * deployment's filesystem is read-only and does not survive a request, so a
+ * file written to public/uploads there would 404 on the next page view.
+ * 3 MB is the ceiling - the storefront never needs more than that.
+ */
+const MAX_DB_BYTES = 3 * 1024 * 1024;
+
+export async function saveUploadedImageToDb(
+  file: File,
+): Promise<{ ok: true; mimeType: string; data: Uint8Array<ArrayBuffer> } | { ok: false; error: string }> {
+  if (!file || typeof file === 'string' || file.size === 0) return { ok: false, error: 'missing' };
+  if (!ALLOWED[file.type]) return { ok: false, error: 'type' };
+  if (file.size > MAX_DB_BYTES) return { ok: false, error: 'size' };
+  return { ok: true, mimeType: file.type, data: new Uint8Array(await file.arrayBuffer()) };
+}

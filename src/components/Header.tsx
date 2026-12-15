@@ -15,9 +15,13 @@ export default async function Header() {
   const sections: { href: string; label: string }[] = [
     { href: '/', label: t('section_retail') },
     { href: '/wholesale', label: t('section_wholesale') },
+    { href: '/merchants', label: t('section_merchants') },
   ];
-  if (user && user.role === 'customer') sections.push({ href: '/account/orders', label: t('nav_orders') });
-  if (user && (user.role === 'seller' || user.role === 'admin')) sections.push({ href: '/seller', label: t('nav_seller') });
+  // A marketplace merchant keeps one door into their own panel.
+  const merchant = Boolean(user?.sellerProfile?.marketplace);
+  if (merchant) sections.push({ href: '/merchant', label: t('merchant_dashboard') });
+  if (user && user.role === 'customer' && !merchant) sections.push({ href: '/account/orders', label: t('nav_orders') });
+  if (user && (user.role === 'seller' || user.role === 'admin') && !merchant) sections.push({ href: '/seller', label: t('nav_seller') });
   if (user && user.role === 'admin') sections.push({ href: '/admin', label: t('nav_admin') });
 
   // One shared chip style so every mobile nav target keeps a 44px tap height.
@@ -67,7 +71,7 @@ export default async function Header() {
             {user ? (
               <>
                 <Link
-                  href={homeForRole(user.role)}
+                  href={merchant ? '/merchant' : homeForRole(user.role)}
                   className="max-w-[10rem] truncate rounded-lg bg-white/10 px-3 py-2 text-xs font-bold text-white"
                 >
                   {user.name}
@@ -107,7 +111,7 @@ export default async function Header() {
         <span className="ms-auto" aria-hidden="true" />
         {user ? (
           <>
-            <Link href={homeForRole(user.role)} className={`${chip} max-w-[8rem] truncate text-white`}>
+            <Link href={merchant ? '/merchant' : homeForRole(user.role)} className={`${chip} max-w-[8rem] truncate text-white`}>
               {user.name}
             </Link>
             <form action={logout}>

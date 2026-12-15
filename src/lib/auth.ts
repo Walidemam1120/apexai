@@ -15,7 +15,12 @@ export type SessionUser = {
   phone: string | null;
   piUid: string | null;
   role: Role;
-  sellerProfile: { id: string; storeName: string; status: 'pending' | 'approved' | 'rejected' } | null;
+  sellerProfile: {
+    id: string;
+    storeName: string;
+    status: 'pending' | 'approved' | 'rejected';
+    marketplace: boolean;
+  } | null;
 };
 
 export async function createSession(userId: string) {
@@ -66,6 +71,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
           id: user.sellerProfile.id,
           storeName: user.sellerProfile.storeName,
           status: user.sellerProfile.status,
+          marketplace: user.sellerProfile.marketplace,
         }
       : null,
   };

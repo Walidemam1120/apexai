@@ -22,7 +22,7 @@ export async function addToCart(_prev: CartState, formData: FormData): Promise<C
   if (!Number.isFinite(qty) || qty < 1) return { error: t('qty_positive') };
 
   const product = await prisma.product.findFirst({
-    where: { id: productId, status: 'active' },
+    where: { id: productId, status: 'active', approval: 'approved' },
     include: { variants: true },
   });
   if (!product) return { error: t('order_failed') };

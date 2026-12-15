@@ -91,3 +91,31 @@ export async function saveSettings(_prev: AdminState, formData: FormData): Promi
   revalidatePath('/admin');
   return { ok: true };
 }
+
+/**
+ * Admin review of a merchant product. Until this runs, the product is stored as
+ * pending and never appears in the merchants section.
+ */
+export async function reviewMerchantProduct(formData: FormData) {
+  const admin = await requireAdmin();
+  if (!admin) return;
+  const id = clean(formData.get('id'));
+  const decision = clean(formData.get('decision'));
+  const note = clean(formData.get('note')).slice(0, 300);
+  if (decision !== 'approved' && decision !== 'rejected') return;
+
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: { seller: { include: { sellerProfile: true } } },
+  });
+  if (!product || !product.seller.sellerProfile?.marketplace) return;
+
+  await prisma.product.update({
+    where: { id },
+    data: { approval: decision, reviewNote: note || null, reviewedAt: new Date() },
+  });
+  revalidatePath('/admin/merchants');
+  revalidatePath('/admin');
+  revalidatePath('/merchants');
+  revalidatePath('/');
+}

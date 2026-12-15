@@ -36,6 +36,14 @@ enum PriceType {
   wholesale
 }
 
+// Review state of a product a merchant submitted. The store's own products are
+// created approved; merchant products wait here until an admin publishes them.
+enum MerchantProductApproval {
+  pending
+  approved
+  rejected
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -72,6 +80,13 @@ model SellerProfile {
   userId    String       @unique @map("user_id")
   storeName String       @map("store_name")
   status    SellerStatus @default(pending)
+  // Marketplace merchants: self-registered from inside the app, listed in the
+  // "merchants" section. The store's own demo sellers keep marketplace = false.
+  marketplace    Boolean  @default(false)
+  description    String?
+  contactPhone   String?  @map("contact_phone")
+  governorate    String?
+  commissionRate Decimal? @map("commission_rate") @db.Decimal(5, 2)
   createdAt DateTime     @default(now()) @map("created_at")
   updatedAt DateTime     @updatedAt @map("updated_at")
 
@@ -103,7 +118,15 @@ model Product {
   wholesaleMinQty Int           @map("wholesale_min_qty")
   stock           Int
   status          ProductStatus @default(active)
+  // Merchant review: only an approved product is shown in the merchants section.
+  approval        MerchantProductApproval @default(approved)
+  // The platform's cut, stored as a number on the product and snapshotted on
+  // every seller order. Nothing moves money to a merchant in this phase.
+  commissionRate  Decimal               @default(0) @map("commission_rate") @db.Decimal(5, 2)
+  reviewNote      String?               @map("review_note")
+  reviewedAt      DateTime?             @map("reviewed_at")
   createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at")
 
   seller     User             @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   category   Category         @relation(fields: [categoryId], references: [id])
@@ -117,10 +140,14 @@ model Product {
 }
 
 model ProductImage {
-  id        String @id @default(cuid())
-  productId String @map("product_id")
+  id        String  @id @default(cuid())
+  productId String  @map("product_id")
   url       String
-  position  Int    @default(0)
+  position  Int     @default(0)
+  // Merchant uploads live in the database, because the deployment's filesystem
+  // is read-only and resets between requests. Seeded images keep url-only rows.
+  mimeType  String? @map("mime_type")
+  data      Bytes?
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 

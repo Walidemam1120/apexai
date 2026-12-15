@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { getI18n, pick } from '@/lib/i18n';
 import { isPricePending, money } from '@/lib/money';
 import { isCheckoutHeld } from '@/lib/pi-mode';
+import { getCurrentUser } from '@/lib/auth';
 import { localizeDescription, localizeStoreName } from '@/lib/seed-content';
 import AddToCartForm from './AddToCartForm';
 import type { StoreMode } from './ProductCard';
@@ -22,6 +23,14 @@ export default async function ProductView({ id, mode }: { id: string; mode: Stor
     },
   });
   if (!product) notFound();
+
+  // A merchant product exists for its owner and the admins before it is
+  // approved; everyone else gets the same 404 as a product that is not there.
+  if (product.approval !== 'approved') {
+    const viewer = await getCurrentUser();
+    const allowed = viewer && (viewer.id === product.sellerId || viewer.role === 'admin');
+    if (!allowed) notFound();
+  }
 
   const sizes = [...new Set(product.variants.map((variant) => variant.size))];
   const colors = [...new Set(product.variants.map((variant) => variant.color))];

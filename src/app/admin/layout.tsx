@@ -9,6 +9,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const tabs = [
     { href: '/admin', label: t('admin_dashboard') },
     { href: '/admin/sellers', label: t('admin_sellers') },
+    { href: '/admin/merchants', label: t('admin_merchants') },
     { href: '/admin/categories', label: t('admin_categories') },
     { href: '/admin/orders', label: t('admin_orders') },
     { href: '/admin/engagement', label: t('admin_engagement') },

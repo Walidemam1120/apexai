@@ -27,7 +27,7 @@ export async function createOrder(input: {
 
   const productIds = [...new Set(lines.map((line) => line.productId))];
   const products = await prisma.product.findMany({
-    where: { id: { in: productIds }, status: 'active' },
+    where: { id: { in: productIds }, status: 'active', approval: 'approved' },
     include: { variants: true },
   });
   if (products.length !== productIds.length) return { ok: false, error: 'unavailable' };
