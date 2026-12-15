@@ -1,12 +1,17 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { getI18n } from '@/lib/i18n';
+import { requireRole } from '@/lib/auth';
 import { money } from '@/lib/money';
 import { getCommissionRate } from '@/lib/settings';
 import { percent } from '@/lib/money';
 import StatusBadge from '@/components/StatusBadge';
 
 export default async function AdminDashboard() {
+  // The layout also guards this page, but a layout and a page render in
+  // parallel: without this line the page can stream its data before the
+  // layout's redirect is applied.
+  await requireRole('admin', '/admin');
   const { lang, t } = await getI18n();
   const commissionRate = await getCommissionRate();
 

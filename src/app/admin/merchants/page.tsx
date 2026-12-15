@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { requireRole } from '@/lib/auth';
 import { getI18n, pick } from '@/lib/i18n';
 import { money, percent } from '@/lib/money';
 import { reviewMerchantProduct } from '@/app/actions/admin';
@@ -8,6 +9,10 @@ import { BoxIcon, CheckIcon, StoreIcon } from '@/components/StoreIcons';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminMerchantsPage() {
+  // The layout also guards this page, but a layout and a page render in
+  // parallel: without this line the page can stream its data before the
+  // layout's redirect is applied.
+  await requireRole('admin', '/admin');
   const { lang, t } = await getI18n();
 
   const [pending, reviewed, stores] = await Promise.all([

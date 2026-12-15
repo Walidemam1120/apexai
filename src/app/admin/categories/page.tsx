@@ -1,9 +1,14 @@
 import { prisma } from '@/lib/db';
+import { requireRole } from '@/lib/auth';
 import { getI18n, pick } from '@/lib/i18n';
 import { deleteCategory } from '@/app/actions/admin';
 import CategoryForm from '@/components/CategoryForm';
 
 export default async function AdminCategoriesPage() {
+  // The layout also guards this page, but a layout and a page render in
+  // parallel: without this line the page can stream its data before the
+  // layout's redirect is applied.
+  await requireRole('admin', '/admin');
   const { lang, t } = await getI18n();
   const categories = await prisma.category.findMany({
     orderBy: { nameAr: 'asc' },
