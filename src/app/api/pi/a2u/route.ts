@@ -52,7 +52,9 @@ export async function POST(request: Request) {
 
   try {
     const pi = new PiNetwork(apiKey, seed);
-    for (const open of await pi.getIncompleteServerPayments()) {
+    const raw = (await pi.getIncompleteServerPayments()) as unknown as Array<{ identifier: string; user_uid: string; direction: string }> | { incomplete_server_payments?: Array<{ identifier: string; user_uid: string; direction: string }> };
+    const opens = Array.isArray(raw) ? raw : raw.incomplete_server_payments ?? [];
+    for (const open of opens) {
       if (open.user_uid !== uid || open.direction !== 'app_to_user') continue;
       try {
         await pi.completePayment(open.identifier, await pi.submitPayment(open.identifier));
