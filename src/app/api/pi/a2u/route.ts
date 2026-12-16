@@ -51,8 +51,7 @@ export async function POST(request: Request) {
   if (!apiKey || !seed) return back('no_config');
 
   try {
-    واستبدله بالبلوك ده كله:
-    const pi = new PiNetwork(apiKey, seed);
+    
     for (const open of await pi.getIncompleteServerPayments()) {
       if (open.user_uid !== uid || open.direction !== 'app_to_user') continue;
       try {
