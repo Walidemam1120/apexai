@@ -51,7 +51,16 @@ export async function POST(request: Request) {
   if (!apiKey || !seed) return back('no_config');
 
   try {
+    واستبدله بالبلوك ده كله:
     const pi = new PiNetwork(apiKey, seed);
+    for (const open of await pi.getIncompleteServerPayments()) {
+      if (open.user_uid !== uid || open.direction !== 'app_to_user') continue;
+      try {
+        await pi.completePayment(open.identifier, await pi.submitPayment(open.identifier));
+      } catch {
+        await pi.cancelPayment(open.identifier).catch(() => undefined);
+      }
+  }
     const paymentId = await pi.createPayment({
       amount: amount(),
       memo: MEMO,
