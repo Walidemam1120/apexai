@@ -23,7 +23,7 @@ export default function PiSignInButton({
     const hintTimer = setTimeout(() => setHint(labels.hint), 20000);
     try {
       const sdk = await initPi(sandbox);
-      const auth = await sdk.authenticate(['username', 'payments'], (payment) => {
+      const auth = await sdk.authenticate(['username', 'payments , 'wallet_address''], (payment) => {
         void fetch('/api/pi/payments/incomplete', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
