@@ -24,6 +24,7 @@ export default function PiSignInButton({
     try {
       const sdk = await initPi(sandbox);
       const auth = await sdk.authenticate(['username', 'payments'], (payment) => {
+        , 'wallet_address'
         void fetch('/api/pi/payments/incomplete', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
