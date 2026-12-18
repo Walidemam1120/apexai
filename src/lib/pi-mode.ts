@@ -30,7 +30,7 @@ export function isCheckoutHeld(): boolean {
 }
 
 export function isPiOnly(): boolean {
-  return (process.env.PI_ONLY_MODE ?? '').trim().toLowerCase() === 'true';
+  return true;
 }
 
 /**
