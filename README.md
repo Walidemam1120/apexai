@@ -1,6 +1,6 @@
 # apexai — clothing marketplace MVP
 
-Multi-vendor clothing marketplace: one catalogue, two storefront sections (retail and wholesale), orders split per seller, commission per seller order, cash on delivery.
+Multi-vendor youth clothing marketplace on Pi: retail, wholesale and independent-merchant sections, Pi sign-in, Pi prices and Pi payments, orders split per seller, commission per seller order. This `pi-only-mainnet` branch is the Pi Next / Mainnet submission branch; do not merge it into `main` for the submission.
 
 Stack: Next.js 15 (App Router, server actions) · TypeScript · Tailwind CSS · PostgreSQL · Prisma · Arabic RTL by default with an English toggle.
 
@@ -63,7 +63,11 @@ Environment variables the app reads:
 | `DATABASE_URL` | yes | PostgreSQL connection string (hosted Postgres) |
 | `DEMO_PASSWORD` | yes, when seeding a deployment | password for the demo accounts the seed creates. Unset locally, the seed generates one and writes `.localdb/demo-credentials.txt`; on a deployment, unset means you never learn it |
 | `SEED_TOKEN` | only for the one-off seed | any long random string; unlocks `/api/seed` |
-| `PI_API_KEY` | no | Pi Server API Key. Set it to switch on Pi sign-in and the Pi Testnet payment button; leave it empty to keep both hidden. |
+| `PI_API_KEY` | yes for Pi features | Pi Server API Key from the Pi Developer Portal. Set it only in the deployment environment; never commit it or send it in chat. |
+| `PI_ONLY_MODE` | yes | `true` on this branch (also the branch default): Pi sign-in only, Pi prices/payments, no cash on delivery. |
+| `CHECKOUT_HOLD` | yes | Fail-closed: checkout opens only with `CHECKOUT_HOLD=false` **and** an explicitly configured `PI_RATE_EGP_PER_PI`. Keep `true` while prices are demo/proposed. |
+| `PI_RATE_EGP_PER_PI` | yes before selling | Owner-approved EGP-per-Pi selling rate. If unset, display uses the demo fallback 162.66 and checkout stays held; the fallback is not an approved selling rate. |
+| `PI_ADMIN_UIDS`, `PI_ADMIN_USERNAMES`, `PI_SELLER_UIDS` | as needed | Comma-separated Pi uid/username allowlists for admin/seller roles. |
 | `PI_SANDBOX` | no | `true` runs the Pi SDK in sandbox mode (sandbox.minepi.com). Default `false`. |
 | `PI_PAYMENT_AMOUNT` | no | Pi amount charged by the Testnet payment button. Default `0.01`. |
 | `LOCAL_DB_PORT` | no | used only by `scripts/local-db.mjs` on your own machine |
@@ -72,7 +76,7 @@ Vercel settings: framework Next.js, build command `npm run vercel-build` (alread
 
 After the first deploy, open `https://<your-app>.vercel.app/api/seed?token=<SEED_TOKEN>` once in a browser to fill the demo data. It refuses to run if the database already has users, so it cannot wipe anything. Then remove `SEED_TOKEN` and redeploy if you want the endpoint to stop accepting calls.
 
-Free-tier limits worth knowing: the filesystem is read-only, so seller image uploads fail there (seeded images are in the repo and work). Use a storage bucket later; only `src/lib/uploads.ts` changes. Free Postgres providers pause or expire idle databases, so a demo can sleep.
+Storage: catalogue/seed images are files in the repo under `public/uploads`. Merchant and seller uploads are stored in PostgreSQL (`product_images.data`) and served from `/api/media/[id]`, because the deployment filesystem is read-only and ephemeral. Free Postgres providers may pause or expire idle databases, so a demo can sleep.
 
 ## 5. End-to-end check
 
@@ -110,7 +114,7 @@ The script reseeds the database, drives the real UI in headless Chrome, and asse
 
 **Seller**
 - Dashboard: balance due, net in progress, order count, product count.
-- Products: create/edit with images (uploaded to `public/uploads`), sizes and colours, retail price, wholesale price, minimum quantity, stock; hide a product that already appears in orders.
+- Products: create/edit with images (stored in the database, served via `/api/media/[id]`), sizes and colours, retail price, wholesale price, minimum quantity, stock; hide a product that already appears in orders.
 - Seller orders: item breakdown, subtotal, commission, net; mark delivered or cancel before delivery.
 
 **Customer**
@@ -118,7 +122,7 @@ The script reseeds the database, drives the real UI in headless Chrome, and asse
 - Cart with the wholesale rule applied, checkout with address and phone, order history.
 
 **Public pages**
-- `/privacy` and `/terms` in Arabic, with English versions at `/privacy/en` and `/terms/en`; linked from the footer and open without signing in. Text in square brackets is a placeholder the operator must fill in.
+- `/about`, `/privacy` and `/terms` in Arabic, with English privacy/terms at `/privacy/en` and `/terms/en`; linked from the footer and open without signing in. The operator must confirm the published contact details are the ones he wants public.
 
 ## 7. Data model (Prisma, PostgreSQL)
 
@@ -127,19 +131,19 @@ The script reseeds the database, drives the real UI in headless Chrome, and asse
 ## 8. Assumptions made
 
 1. Stock is per product, not per size/colour. Ordering decrements product stock; cancelling puts it back.
-2. Currency is EGP and stored per order; no conversion logic.
-3. Cash on delivery is the only checkout option. The Pi Testnet payment lives on the order page, is a separate test payment, and changes neither prices nor currency.
+2. Catalogue prices are stored in EGP and converted to whole Pi with the single configured `PI_RATE_EGP_PER_PI`; the rate and Pi amount are snapshotted on each Pi-only order.
+3. Pi-only checkout has no cash on delivery. Checkout is fail-closed until the owner approves prices/rate and sets `CHECKOUT_HOLD=false`.
 4. No guest checkout — an account is required.
 5. Sizes and colours are display-only variants, defined by the seller as combinations; stock is not tracked per variant.
-6. Email + password auth only (passwords hashed with scrypt, sessions in the database, httpOnly cookie).
-7. Images are stored on local disk under `public/uploads`; swapping in object storage later only changes `src/lib/uploads.ts`.
+6. Pi-only mode uses Pi sign-in; email/password code remains for local/Testnet runs (passwords hashed with scrypt, sessions in the database, httpOnly cookie).
+7. Catalogue images are repo files; seller/merchant uploads are stored in PostgreSQL and served via `/api/media/[id]`.
 8. A seller can mark their own seller order delivered or cancel it before delivery; the admin can change the whole order's status.
 9. Product names carry Arabic and English fields so the language toggle reads naturally.
 10. Deleting a product that already appears in an order hides it instead, to keep order history intact.
 
 ## 9. Not built (out of MVP scope)
 
-Online payments beyond the Pi Testnet flow, shipping providers, per-variant stock, product reviews, coupons, notifications, seller payout ledger, cancellation after delivery, multi-currency.
+Shipping providers, per-variant stock, product reviews, coupons, notifications, seller payout ledger, cancellation after delivery, multi-currency beyond the EGP-to-Pi conversion.
 
 ## 10. Project layout
 
@@ -154,42 +158,33 @@ src/components            UI components
 src/lib                   db, auth, cart, pricing, orders, i18n, uploads, pi
 ```
 
-## 11. Pi Network (Testnet)
+## 11. Pi Network integration
 
-The app runs as a Pi app: Pi sign-in plus one Testnet payment flow. Both are off unless `PI_API_KEY` is set.
+Pi sign-in and payments are server-verified. The browser loads the Pi SDK (`https://sdk.minepi.com/pi-sdk.js`), calls `Pi.init()` then `Pi.authenticate(['username', 'payments'])`, and posts the access token to `POST /api/pi/auth`. That route verifies the token against `GET https://api.minepi.com/v2/me` before creating a session; the client-side Pi user object is never trusted.
 
-**Sign in with Pi.** The login and register pages load the Pi SDK (`https://sdk.minepi.com/pi-sdk.js`), call `Pi.init()` then `Pi.authenticate(['username', 'payments'])`, and post the access token to `POST /api/pi/auth`. That route verifies the token against `GET https://api.minepi.com/v2/me` with the app's API key, finds or creates the local user by Pi uid, and opens the same session cookie email/password login uses. The client-side Pi user object is never trusted. Pi accounts get a synthetic address (`pi-<uid>@pi.invalid`) and a password hash that can never match, so email/password login is unaffected.
+Payment flow (order page, `Pi.createPayment` with `metadata: { orderId }`):
 
-**Testnet payment on an order.** After placing an order, the order page shows a "Pay with Pi (Testnet)" button for the customer, the order is unpaid, not cancelled and not delivered. It calls `Pi.createPayment({ amount, memo, metadata: { orderId } })`, and the server does the two calls Pi requires:
+- `POST /api/pi/payments/approve` fetches the payment from Pi and checks order metadata, Pi uid, direction and the snapshotted order amount before calling Pi approve.
+- `POST /api/pi/payments/complete` calls Pi complete with the txid and marks the order paid only when Pi reports the payment complete and the transaction verified.
+- `POST /api/pi/payments/incomplete` finishes an incomplete payment reported by the SDK (approve/complete) and marks it paid only if Pi verifies it.
 
-- `POST /api/pi/payments/approve` checks the payment with `GET /payments/{id}` (order id in metadata, Pi uid, direction, amount), then calls `POST /payments/{id}/approve`.
-- `POST /api/pi/payments/complete` calls `POST /payments/{id}/complete` with the txid, and marks the order paid (`paid_at`, `payment_method = 'pi'`, `pi_payment_id`, `pi_txid`) only when Pi reports the payment complete and the transaction verified.
-- `POST /api/pi/payments/incomplete` finishes a payment the SDK reports as incomplete (approve and complete), then marks the order paid if it verifies.
+`PI_API_KEY` stays server-side: read from the deployment environment, sent only to `api.minepi.com` as the `Key` header, never logged, returned or shipped to the browser. Mainnet behaviour can only be proven in Pi Browser with the production domain and the Pi Developer Portal app configured for that domain; local checks do not prove it.
 
-Amount, memo and metadata are the only things the Pi payment carries. Order totals, currency (EGP), the wholesale rule and the commission rule are untouched; the Pi payment is a separate Testnet test charge (`PI_PAYMENT_AMOUNT`, default 0.01 π) and does not change `order.total`.
+A Pi app is opened inside a cross-origin iframe on `<app>.pinet.com`, so session/cart/language cookies use `SameSite=None; Secure; Partitioned` (`src/lib/cookies.ts`).
 
-The API key stays server-side: it is read from `process.env.PI_API_KEY`, sent only to `api.minepi.com` as the `Key` header, and never logged, returned in a response or shipped to the browser.
+## 12. Pi-only mode (this branch, Mainnet submission)
 
-A Pi app is opened inside a cross-origin iframe on `<app>.pinet.com`, so the session, cart and language cookies are set with `SameSite=None; Secure; Partitioned` (`src/lib/cookies.ts`). With `SameSite=Lax` the browser dropped them in that embedding: the cart looked empty right after adding to it, and sign-in did not stick.
-
-
-## 12. Pi-only mode (the Mainnet app)
-
-`PI_ONLY_MODE=true` turns the same codebase into the storefront for the Mainnet app: Pi sign-in only, prices in Pi, Pi payment only. Leave it unset and the Testnet app behaves exactly as before.
+This branch defaults to Pi-only mode. `PI_ONLY_MODE=false` is only for a deliberate local/Testnet run.
 
 | Variable | What it does |
 | --- | --- |
-| `PI_ONLY_MODE` | `true` = Pi-only storefront. Unset for the Testnet app. |
-| `PI_RATE_EGP_PER_PI` | The single conversion: how many EGP one Pi is worth. Current approved rate `3.40`, reviewed weekly. Falls back to 3.40 in `src/lib/pi-mode.ts` if unset. |
-| `PI_ADMIN_UIDS`, `PI_SELLER_UIDS` | Comma separated Pi uids that get the admin / seller role on sign-in. Everyone else is a customer. The allowlists are re-checked on every sign-in, so removing a uid takes the role away. |
+| `PI_ONLY_MODE` | `true` (branch default) = Pi sign-in only, Pi prices/payments, no cash on delivery. |
+| `CHECKOUT_HOLD` | Fail-closed. Checkout opens only when this is exactly `false` **and** `PI_RATE_EGP_PER_PI` is explicitly set. Keep `true` while prices are demo/proposed. |
+| `PI_RATE_EGP_PER_PI` | The single owner-approved conversion: how many EGP one Pi is worth for selling. Unset = demo display fallback 162.66 and checkout held. The fallback is not an approved selling rate. |
+| `PI_ADMIN_UIDS`, `PI_ADMIN_USERNAMES`, `PI_SELLER_UIDS` | Comma-separated Pi uid/username allowlists for admin/seller roles on sign-in. Everyone else is a customer. |
 
-What changes in this mode:
+Prices display and charge in whole Pi: `round(EGP / PI_RATE_EGP_PER_PI)`, minimum 1 Pi. Catalogue wholesale prices are editable per item via `wholesalePriceEgp` in `prisma/catalogue.mjs`; items without one derive a clearly-labelled demo proposal at 20% off retail for review. The owner must approve/replace wholesale prices and the rate before opening checkout.
 
-- `/login` shows only "Sign in with Pi"; `/register` redirects to `/login`. There is no email/password path.
-- Every price is the EGP price converted at the rate, rounded to **one decimal**, so the number on the page is exactly the number the wallet asks for (1,150 EGP at 3.40 = 338.2 Pi).
-- Checkout has no cash on delivery. The order is created as a Pi payment, and the order page charges the amount snapshotted on it (`orders.pi_amount`, `orders.pi_rate`), so a later rate change never moves an existing order.
-- No EGP is shown anywhere.
+Deploying for Pi Next: preserve the existing linked Mainnet/Testnet apps and deployments; do not merge branches, unify deployments, or change the verified Mainnet App URL without a separate re-verification plan confirmed by the owner. Testnet must use a different subdomain/domain. Set the variables above in Vercel only, keep Pi Developer Portal pointing at the verified Mainnet URL (App URL, validation key, PiNet), then test sign-in in Pi Browser. Checkout stays held until prices/rate are approved.
 
-Tests: `npm run e2e:pi-only` covers this mode; the normal `npm run e2e` covers the Testnet app.
-
-Deploying it: a separate Vercel project on the `pi-only-mainnet` branch with its own database, `PI_ONLY_MODE=true`, `PI_API_KEY`, `PI_RATE_EGP_PER_PI`, and the uid allowlists. Its own validation key has to be deployed for the new app in the portal.
+Tests: `npm run build` and `npx tsc --noEmit` for code checks. `npm run e2e:pi-only` needs a running app + local database + Chrome and a deliberate local checkout configuration; it does not prove Mainnet.

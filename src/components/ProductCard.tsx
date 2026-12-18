@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { isPricePending, money } from '@/lib/money';
 import { pick, type Lang, type Dict } from '@/lib/i18n';
 import { localizeStoreName } from '@/lib/seed-content';
+import { isCheckoutHeld } from '@/lib/pi-mode';
 
 type CardProduct = {
   id: string;
@@ -78,7 +79,7 @@ export default function ProductCard({
           )}
           {mode === 'wholesale' && !pending && (
             <span className="rounded-full bg-signal-50 px-2 py-0.5 text-[11px] font-bold text-signal-700">
-              {t('wholesale')}
+              {t('wholesale')}{isCheckoutHeld() ? ` · ${t('demo_prices_title')}` : ''}
             </span>
           )}
         </div>

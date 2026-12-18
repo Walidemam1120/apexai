@@ -8,19 +8,21 @@
  *    printed on them and the owner has not confirmed they are authentic, so the
  *    listings describe the design, the colourway and the cut instead. The photos
  *    themselves still show what is printed on the garment; that is his call.
- * 2. Prices are the owner's own, in EGP: priceEgp below is the one number to
- *    change, and it is what both deployments store. Each deployment converts it
- *    with its own PI_RATE_EGP_PER_PI, so the Testnet app keeps showing his real
- *    EGP and the Pi-only storefront shows round Pi. pricePi is not stored - it is
- *    the reading the import checks against, so a rate change cannot silently
- *    move the shop off the numbers he agreed to. Anything he has not priced stays
- *    null: the storefront says "price to be set" and refuses to sell it.
+ * 2. Prices are stored in EGP: priceEgp below is the retail number to edit.
+ *    wholesalePriceEgp is the editable wholesale number; when an item does not
+ *    set one, the import derives a DEMO wholesale price at
+ *    DEMO_WHOLESALE_DISCOUNT off retail so the wholesale section can be reviewed.
+ *    That derived value is a proposal for the owner to approve or replace, not
+ *    an approved selling price, and checkout stays held until he approves
+ *    prices and explicitly opens it. pricePi is not stored - it is the demo
+ *    reading the import checks against at the fallback rate.
  *
- * For this build the branch's rate is 162.66 EGP per Pi (his instruction: price
- * as if 1 Pi = $3, the all-time high, at USD/EGP 54.22) and Pi prices are whole
- * numbers, so 750 EGP reads as 5 Pi, 1,100 EGP as 7 Pi and 650.64 EGP as 4 Pi.
- * When real selling starts he sets the market rate and rewrites priceEgp; the
- * import tells him if a price no longer reads as the Pi number beside it.
+ * The fallback rate is 162.66 EGP per Pi (demo display only: as if 1 Pi = $3
+ * at USD/EGP 54.22), so 750 EGP reads as 5 Pi and 1,100 EGP as 7 Pi. It is NOT
+ * an approved Mainnet selling rate. Before real selling, the owner sets
+ * PI_RATE_EGP_PER_PI to his approved rate and reviews every priceEgp and
+ * wholesalePriceEgp; the import reports what each price reads as.
+
  *
  * Stock counts are placeholders too, sized so the shop does not read as sold out.
  * Everything in this file is editable: change a line, run the import again, and
@@ -33,6 +35,17 @@
  * is the fallback for a machine with no environment.
  */
 const DEFAULT_EGP_PER_PI = 162.66;
+
+/** Demo-only wholesale proposal: 20% off retail until the owner approves prices. */
+export const DEMO_WHOLESALE_DISCOUNT = 0.2;
+
+export function wholesalePriceEgpFor(item) {
+  if (item.priceEgp == null) return 0;
+  if (Number.isFinite(item.wholesalePriceEgp) && item.wholesalePriceEgp > 0) {
+    return item.wholesalePriceEgp;
+  }
+  return Math.round(Number(item.priceEgp) * (1 - DEMO_WHOLESALE_DISCOUNT) * 100) / 100;
+}
 
 export function egpPerPi() {
   const raw = Number((process.env.PI_RATE_EGP_PER_PI ?? '').trim());
@@ -481,8 +494,11 @@ export async function importCatalogue(prisma) {
   if (!seller) throw new Error('no admin account to own the catalogue');
   await prisma.sellerProfile.upsert({
     where: { userId: seller.id },
-    update: {},
-    create: { userId: seller.id, storeName: 'apexai', status: 'approved' },
+    // The shop's own catalogue is not an independent merchant listing; keeping
+    // marketplace=false keeps it on the retail/wholesale shelves and out of
+    // the merchants section.
+    update: { storeName: 'apexai', status: 'approved', marketplace: false },
+    create: { userId: seller.id, storeName: 'apexai', status: 'approved', marketplace: false },
   });
 
   const hidden = await prisma.product.updateMany({
@@ -499,7 +515,7 @@ export async function importCatalogue(prisma) {
       titleEn: item.titleEn,
       description: item.descriptionAr,
       retailPrice: item.priceEgp ?? 0,
-      wholesalePrice: 0,
+      wholesalePrice: wholesalePriceEgpFor(item),
       wholesaleMinQty: item.wholesaleMinQty,
       stock: item.stock,
       status: 'active',
@@ -538,6 +554,8 @@ export async function importCatalogue(prisma) {
     egp: item.priceEgp ?? 0,
     pi: item.priceEgp == null ? null : Math.round(Number(item.priceEgp) / egpPerPi()),
     expected: item.pricePi,
+    wholesaleEgp: wholesalePriceEgpFor(item),
+    wholesalePi: Math.max(1, Math.round(wholesalePriceEgpFor(item) / egpPerPi())),
   }));
   return {
     seller: seller.email,

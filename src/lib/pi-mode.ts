@@ -2,9 +2,9 @@
  * Pi-only storefront mode, for the Mainnet app that has to meet Pi's listing
  * requirements (Pi authentication only, Pi transactions only, no fiat).
  *
- * Off by default: with PI_ONLY_MODE unset the app behaves exactly as the
- * Testnet deployment does - email/password accounts, cash on delivery in EGP,
- * and the small Testnet payment on the order page.
+ * This branch is the Pi-only (Mainnet) deployment, so PI_ONLY_MODE defaults
+ * to true here. The linked Testnet deployment stays separate with
+ * PI_ONLY_MODE=false; do not merge branches or unify deployments.
  *
  * With PI_ONLY_MODE=true:
  * - only Pi sign-in exists (no email/password login, no register form),
@@ -25,23 +25,40 @@
  */
 export const CHECKOUT_HOLD_ENV = 'CHECKOUT_HOLD';
 
-export function isCheckoutHeld(): boolean {
-  return (process.env[CHECKOUT_HOLD_ENV] ?? '').trim().toLowerCase() === 'true';
+export function isPiOnly(): boolean {
+  const raw = (process.env.PI_ONLY_MODE ?? '').trim().toLowerCase();
+  if (raw === 'false') return false;
+  if (raw === 'true') return true;
+  return true; // this branch ships the Pi-only storefront
 }
 
-export function isPiOnly(): boolean {
-  return true;
+/**
+ * Fail closed: Pi checkout opens only when the owner has explicitly set
+ * CHECKOUT_HOLD=false AND explicitly configured PI_RATE_EGP_PER_PI. An unset
+ * or invalid rate, or an unset hold flag, keeps orders paused so demo prices
+ * can never be sold by accident after a deploy.
+ */
+export function isCheckoutHeld(): boolean {
+  const hold = (process.env[CHECKOUT_HOLD_ENV] ?? '').trim().toLowerCase();
+  if (hold === 'true') return true;
+  // The linked Testnet deployment (PI_ONLY_MODE=false) keeps its existing
+  // checkout behaviour; the fail-closed rule below is Mainnet/Pi-only only.
+  if (!isPiOnly()) return false;
+  if (hold !== 'false') return true;
+  return isPlaceholderRate();
 }
 
 /**
  * How many EGP one Pi is worth. This is the one number the owner sets and
- * reviews weekly; it is read from PI_RATE_EGP_PER_PI. The default below is his
- * approved starting rate (1 Pi = 3.40 EGP, from Pi ~ $0.0635 and USD/EGP 54.01
- * on 13 Dec 2026, rounded conservatively). Every displayed and charged Pi amount
- * derives from it, and the rate used on an order is snapshotted on that order.
+ * reviews; it is read from PI_RATE_EGP_PER_PI. There is no approved selling
+ * rate in code: the fallback below (162.66 EGP/Pi) only reproduces the demo
+ * catalogue's whole-Pi display numbers while checkout is held. It must not be
+ * treated as an approved Mainnet selling rate. Every displayed and charged Pi
+ * amount derives from the configured rate, and the rate used on an order is
+ * snapshotted on that order.
  */
 export const PI_RATE_ENV = 'PI_RATE_EGP_PER_PI';
-const PLACEHOLDER_RATE = 3.4;
+const PLACEHOLDER_RATE = 162.66;
 
 export function egpPerPi(): number {
   const raw = Number((process.env[PI_RATE_ENV] ?? '').trim());

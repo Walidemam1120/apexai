@@ -6,7 +6,7 @@ import { OrderStatus } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { getI18n } from '@/lib/i18n';
-import { saveUploadedImage } from '@/lib/uploads';
+import { saveUploadedImageToDb } from '@/lib/uploads';
 import { setSellerOrderStatus } from '@/lib/orders';
 
 export type ProductState = { error?: string; ok?: boolean };
@@ -70,11 +70,13 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
   }
 
   const files = formData.getAll('images').filter((entry): entry is File => entry instanceof File && entry.size > 0);
-  const uploaded: string[] = [];
+  // Uploads live in the database, not public/uploads: the deployment
+  // filesystem is read-only and does not survive between requests.
+  const uploaded: { mimeType: string; data: Uint8Array<ArrayBuffer> }[] = [];
   for (const file of files.slice(0, 6)) {
-    const saved = await saveUploadedImage(file);
+    const saved = await saveUploadedImageToDb(file);
     if (!saved.ok) return { error: t('required_fields') };
-    uploaded.push(saved.url);
+    uploaded.push({ mimeType: saved.mimeType, data: saved.data });
   }
 
   const variants = sizes.flatMap((size, sizeIndex) =>
@@ -85,8 +87,8 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
     })),
   );
 
+  let productId = id;
   if (id) {
-    const currentImages = await prisma.productImage.count({ where: { productId: id } });
     await prisma.$transaction([
       prisma.product.update({
         where: { id },
@@ -105,20 +107,9 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
       prisma.productVariant.createMany({
         data: variants.map((variant) => ({ ...variant, productId: id })),
       }),
-      ...(uploaded.length
-        ? [
-            prisma.productImage.createMany({
-              data: uploaded.map((url, index) => ({
-                productId: id,
-                url,
-                position: currentImages + index,
-              })),
-            }),
-          ]
-        : []),
     ]);
   } else {
-    await prisma.product.create({
+    const created = await prisma.product.create({
       data: {
         sellerId: user.id,
         categoryId,
@@ -131,9 +122,28 @@ export async function saveProduct(_prev: ProductState, formData: FormData): Prom
         stock,
         status: 'active',
         variants: { create: variants },
-        images: { create: uploaded.map((url, index) => ({ url, position: index })) },
       },
     });
+    productId = created.id;
+  }
+
+  if (uploaded.length) {
+    const currentImages = await prisma.productImage.count({ where: { productId } });
+    for (const [index, image] of uploaded.entries()) {
+      const row = await prisma.productImage.create({
+        data: {
+          productId,
+          url: '',
+          mimeType: image.mimeType,
+          data: image.data,
+          position: currentImages + index,
+        },
+      });
+      await prisma.productImage.update({
+        where: { id: row.id },
+        data: { url: `/api/media/${row.id}` },
+      });
+    }
   }
 
   revalidatePath('/seller/products');

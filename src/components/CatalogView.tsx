@@ -150,6 +150,7 @@ export default async function CatalogView({
                 alt=""
                 className="aspect-[16/11] w-full object-cover object-[50%_28%] md:aspect-[4/5] md:object-center"
                 decoding="async"
+                fetchPriority="high"
               />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950 via-ink-950/80 to-transparent p-4 pt-24">
                 <div className="flex items-end justify-between gap-3">

@@ -86,7 +86,7 @@ export async function seedDatabase(prisma = new PrismaClient()) {
       passwordHash: hashPassword(DEMO_PASSWORD),
       phone: '01011112222',
       role: 'seller',
-      sellerProfile: { create: { storeName: 'بيت الأناقة', status: 'approved' } },
+      sellerProfile: { create: { storeName: 'بيت الأناقة', status: 'approved', marketplace: true, governorate: 'القاهرة' } },
     },
   });
 
@@ -97,7 +97,7 @@ export async function seedDatabase(prisma = new PrismaClient()) {
       passwordHash: hashPassword(DEMO_PASSWORD),
       phone: '01033334444',
       role: 'seller',
-      sellerProfile: { create: { storeName: 'أزياء النيل', status: 'approved' } },
+      sellerProfile: { create: { storeName: 'أزياء النيل', status: 'approved', marketplace: true, governorate: 'الجيزة' } },
     },
   });
 

@@ -13,6 +13,9 @@ export default async function Footer() {
           <span className="text-xs">{t('tagline')}</span>
         </div>
         <div className="flex flex-wrap items-center gap-4 text-xs">
+          <Link href="/about" className="font-bold text-ink-300 hover:text-white">
+            {t('nav_about')}
+          </Link>
           <Link href="/privacy" className="font-bold text-ink-300 hover:text-white">
             {t('nav_privacy')}
           </Link>

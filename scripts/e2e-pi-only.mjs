@@ -1,9 +1,11 @@
 /**
  * End-to-end check for the Pi-only storefront mode (PI_ONLY_MODE=true).
  *
- * Prerequisites: the app is running with PI_ONLY_MODE=true and a PI_API_KEY
- * (any value: nothing here calls Pi). Reseeds the demo data first.
- * Run: PI_ONLY_MODE=true npm run e2e:pi-only
+ * Prerequisites: the app is running locally with PI_ONLY_MODE=true, a
+ * PI_API_KEY (any local value: nothing here calls Pi), an explicitly set
+ * PI_RATE_EGP_PER_PI and CHECKOUT_HOLD=false for this local run only.
+ * Reseeds the demo data first. This does not prove Mainnet.
+ * Run: PI_ONLY_MODE=true CHECKOUT_HOLD=false PI_RATE_EGP_PER_PI=162.66 npm run e2e:pi-only
  */
 import { readFileSync, mkdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -23,9 +25,9 @@ try {
   }
 } catch {}
 
-const RATE = Number(process.env.PI_RATE_EGP_PER_PI || 3.4);
-const toPi = (egp) => Math.max(Math.round((Number(egp) / RATE) * 10) / 10, 0.1);
-const fmt = (pi) => `${Number(pi).toFixed(1).replace(/\.0+$/, '')} π`;
+const RATE = Number(process.env.PI_RATE_EGP_PER_PI || 162.66);
+const toPi = (egp) => Math.max(Math.round(Number(egp) / RATE), 1);
+const fmt = (pi) => `${Number(pi)} π`;
 
 if (process.env.RESEED !== 'false') {
   console.log('resetting demo data...');
