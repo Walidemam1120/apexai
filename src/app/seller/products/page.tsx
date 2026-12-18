@@ -14,7 +14,7 @@ export default async function SellerProductsPage({ searchParams }: { searchParam
   const products = await prisma.product.findMany({
     where: { sellerId: user.id },
     orderBy: { createdAt: 'desc' },
-    include: { images: { orderBy: { position: 'asc' }, take: 1 }, category: true, variants: true },
+    include: { images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } }, category: true, variants: true },
   });
 
   const approved = user.sellerProfile?.status === 'approved';

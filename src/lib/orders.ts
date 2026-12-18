@@ -35,6 +35,11 @@ export async function createOrder(input: {
   for (const line of lines) {
     const product = products.find((candidate) => candidate.id === line.productId);
     if (!product) return { ok: false, error: 'unavailable' };
+    // A zero/negative retail price must never reach an order (it would price
+    // the Pi amount at the minimum and give the product away).
+    if (!Number.isFinite(Number(product.retailPrice)) || Number(product.retailPrice) <= 0) {
+      return { ok: false, error: 'unavailable' };
+    }
     const variantExists = product.variants.some(
       (variant) => variant.size === line.size && variant.color === line.color,
     );

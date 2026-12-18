@@ -23,7 +23,7 @@ export default async function MerchantsPage() {
       },
       orderBy: { createdAt: 'desc' },
       include: {
-        images: { orderBy: { position: 'asc' }, take: 1 },
+        images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } },
         category: true,
         seller: { include: { sellerProfile: true } },
       },

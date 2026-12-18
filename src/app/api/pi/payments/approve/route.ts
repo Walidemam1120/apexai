@@ -1,16 +1,18 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
-import { piApprovePayment, piConfig, piGetPayment, piMetadataOrderId } from '@/lib/pi';
+import { isCheckoutHeld } from '@/lib/pi-mode';
+import {
+  piApprovePayment,
+  piConfig,
+  piGetPayment,
+  reserveOrderPayment,
+  validatePiPayment,
+} from '@/lib/pi';
 
 export const dynamic = 'force-dynamic';
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
-}
-
-function sameAmount(a: number, b: number): boolean {
-  return Number(a).toFixed(7) === Number(b).toFixed(7);
 }
 
 /**
@@ -27,10 +29,14 @@ function fail(code: string, status: number, upstream?: number, detail: Record<st
  * Phase I of the Pi payment flow: the SDK handed us a paymentId, and the server
  * approves it with Pi so the Pioneer can sign the transaction. Nothing is
  * granted here; the order is only marked paid by the complete endpoint.
+ *
+ * Approving starts a NEW payment, so the checkout hold blocks it outright:
+ * while held, no existing order can be paid either.
  */
 export async function POST(request: Request) {
   const config = piConfig();
   if (!config.enabled) return fail('pi_disabled', 503);
+  if (isCheckoutHeld()) return fail('checkout_held', 503);
 
   const user = await getCurrentUser();
   if (!user) return fail('login_required', 401);
@@ -46,42 +52,20 @@ export async function POST(request: Request) {
   const paymentId = text((body as { paymentId?: unknown } | null)?.paymentId);
   if (!orderId || !paymentId) return fail('invalid_request', 400);
 
-  const order = await prisma.order.findUnique({ where: { id: orderId } });
-  if (!order || order.customerId !== user.id) return fail('not_found', 404, undefined, { orderId });
-  if (order.status === 'cancelled' || order.status === 'delivered') {
-    return fail('order_closed', 409, undefined, { orderId, status: order.status });
-  }
-  if (order.paidAt) return NextResponse.json({ ok: true, alreadyPaid: true });
-
   const fetched = await piGetPayment(paymentId);
   if (!fetched.ok) return fail('pi_unavailable', 502, fetched.status, { step: 'get', paymentId, orderId });
   const payment = fetched.data;
 
-  if (piMetadataOrderId(payment) !== orderId) {
-    return fail('payment_mismatch', 409, undefined, { step: 'metadata', paymentId, orderId });
+  const check = await validatePiPayment({ payment, user, expectedOrderId: orderId });
+  if (!check.ok) {
+    if (check.alreadyPaid) return NextResponse.json({ ok: true, alreadyPaid: true });
+    return fail(check.code, check.status, undefined, { step: check.step, paymentId, orderId });
   }
-  // Fields are compared only when Pi sends them; the order ownership check above
-  // is what binds the payment to this user.
-  if (payment.user_uid && payment.user_uid !== user.piUid) {
-    return fail('payment_mismatch', 409, undefined, { step: 'user_uid', paymentId, orderId });
-  }
-  if (payment.direction && payment.direction !== 'user_to_app') {
-    return fail('payment_mismatch', 409, undefined, { step: 'direction', paymentId, orderId });
-  }
-  // The order carries the amount to charge: the snapshotted Pi amount on a
-  // Pi-only order, otherwise the small Testnet test amount from the environment.
-  const expectedAmount = order.piAmount ? Number(order.piAmount) : Number(config.paymentAmount);
-  if (typeof payment.amount !== 'number' || !sameAmount(payment.amount, expectedAmount)) {
-    return fail('amount_mismatch', 409, undefined, {
-      step: 'amount',
-      paymentId,
-      orderId,
-      amount: payment.amount,
-      expected: expectedAmount,
-    });
-  }
-  if (payment.status.cancelled || payment.status.user_cancelled) {
-    return fail('payment_cancelled', 409, undefined, { step: 'status', paymentId, orderId });
+
+  // Claim this payment for the order before approving, so a second concurrent
+  // payment for the same order is rejected instead of double-charging.
+  if (!(await reserveOrderPayment(orderId, paymentId))) {
+    return fail('payment_reserved', 409, undefined, { step: 'reservation', paymentId, orderId });
   }
 
   if (!payment.status.developer_approved) {

@@ -16,7 +16,7 @@ export default async function ProductView({ id, mode }: { id: string; mode: Stor
   const product = await prisma.product.findFirst({
     where: { id, status: 'active' },
     include: {
-      images: { orderBy: { position: 'asc' } },
+      images: { orderBy: { position: 'asc' }, select: { id: true, url: true } },
       variants: { orderBy: { position: 'asc' } },
       category: true,
       seller: { include: { sellerProfile: true } },

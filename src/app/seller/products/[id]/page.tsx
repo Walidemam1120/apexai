@@ -15,7 +15,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   const [product, categories] = await Promise.all([
     prisma.product.findFirst({
       where: { id, sellerId: user.id },
-      include: { images: { orderBy: { position: 'asc' } }, variants: true },
+      include: { images: { orderBy: { position: 'asc' }, select: { id: true, url: true } }, variants: true },
     }),
     prisma.category.findMany({ orderBy: { nameAr: 'asc' } }),
   ]);

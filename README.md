@@ -69,7 +69,6 @@ Environment variables the app reads:
 | `PI_RATE_EGP_PER_PI` | yes before selling | Owner-approved EGP-per-Pi selling rate. If unset, display uses the demo fallback 162.66 and checkout stays held; the fallback is not an approved selling rate. |
 | `PI_ADMIN_UIDS`, `PI_ADMIN_USERNAMES`, `PI_SELLER_UIDS` | as needed | Comma-separated Pi uid/username allowlists for admin/seller roles. |
 | `PI_SANDBOX` | no | `true` runs the Pi SDK in sandbox mode (sandbox.minepi.com). Default `false`. |
-| `PI_PAYMENT_AMOUNT` | no | Pi amount charged by the Testnet payment button. Default `0.01`. |
 | `LOCAL_DB_PORT` | no | used only by `scripts/local-db.mjs` on your own machine |
 
 Vercel settings: framework Next.js, build command `npm run vercel-build` (already in package.json, it runs `prisma generate && prisma migrate deploy && next build`), install command `npm install`. `postinstall` runs `prisma generate` as well.

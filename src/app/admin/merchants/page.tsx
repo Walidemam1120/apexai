@@ -19,13 +19,13 @@ export default async function AdminMerchantsPage() {
     prisma.product.findMany({
       where: { approval: 'pending', seller: { sellerProfile: { is: { marketplace: true } } } },
       orderBy: { createdAt: 'asc' },
-      include: { images: { orderBy: { position: 'asc' }, take: 1 }, seller: { include: { sellerProfile: true } } },
+      include: { images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } }, seller: { include: { sellerProfile: true } } },
     }),
     prisma.product.findMany({
       where: { approval: { in: ['approved', 'rejected'] }, seller: { sellerProfile: { is: { marketplace: true } } } },
       orderBy: { reviewedAt: 'desc' },
       take: 40,
-      include: { images: { orderBy: { position: 'asc' }, take: 1 }, seller: { include: { sellerProfile: true } } },
+      include: { images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } }, seller: { include: { sellerProfile: true } } },
     }),
     prisma.sellerProfile.findMany({
       where: { marketplace: true },

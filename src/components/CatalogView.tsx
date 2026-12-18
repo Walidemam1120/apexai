@@ -50,7 +50,7 @@ export default async function CatalogView({
           ? { [mode === 'wholesale' ? 'wholesalePrice' : 'retailPrice']: 'desc' }
           : { createdAt: 'desc' },
     include: {
-      images: { orderBy: { position: 'asc' }, take: 1 },
+      images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } },
       category: true,
       seller: { include: { sellerProfile: true } },
     },

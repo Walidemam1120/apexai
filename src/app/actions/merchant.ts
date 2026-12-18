@@ -97,7 +97,7 @@ export async function saveMerchantProduct(_prev: MerchantState, formData: FormDa
   }
 
   const existing = id
-    ? await prisma.product.findFirst({ where: { id, sellerId: user.id }, include: { images: true } })
+    ? await prisma.product.findFirst({ where: { id, sellerId: user.id }, include: { images: { select: { id: true } } } })
     : null;
   if (id && !existing) return { error: t('no_permission') };
   if (!id && !uploaded) return { error: t('merchant_image_required') };

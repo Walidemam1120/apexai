@@ -13,13 +13,10 @@ import { prisma } from './db';
 import { isPiOnly, roleForPi } from './pi-mode';
 
 const PI_API_BASE = 'https://api.minepi.com/v2';
-const DEFAULT_PAYMENT_AMOUNT = '0.01';
 
 export type PiConfig = {
   enabled: boolean;
   sandbox: boolean;
-  /** Pi amount charged by the Testnet payment button. Prices stay in EGP. */
-  paymentAmount: string;
 };
 
 export type PiUserDTO = { uid: string; username?: string };
@@ -44,12 +41,6 @@ export type PiPaymentDTO = {
 
 export type PiResult<T> = { ok: true; data: T } | { ok: false; status: number };
 
-function normalizeAmount(raw: string | undefined): string {
-  const value = Number((raw ?? '').trim());
-  if (!Number.isFinite(value) || value <= 0 || value > 100000) return DEFAULT_PAYMENT_AMOUNT;
-  return String(value);
-}
-
 function apiKey(): string {
   return (process.env.PI_API_KEY ?? '').trim();
 }
@@ -58,7 +49,6 @@ export function piConfig(): PiConfig {
   return {
     enabled: apiKey().length > 0,
     sandbox: (process.env.PI_SANDBOX ?? '').trim().toLowerCase() === 'true',
-    paymentAmount: normalizeAmount(process.env.PI_PAYMENT_AMOUNT),
   };
 }
 
@@ -150,15 +140,19 @@ export async function piUpsertUser(piUser: PiUserDTO) {
     // adding or removing a uid there changes that account's role. In the Testnet
     // app an existing role is never touched.
     user =
-      role && existing.role !== role
-        ? await prisma.user.update({ where: { id: existing.id }, data: { role } })
+      (role && existing.role !== role) || existing.passwordHash !== 'pi$no-password'
+        ? await prisma.user.update({
+            where: { id: existing.id },
+            // A Pi-linked account must never be reachable by email/password.
+            data: { passwordHash: 'pi$no-password', ...(role ? { role } : {}) },
+          })
         : existing;
   } else {
     const byEmail = await prisma.user.findUnique({ where: { email } });
     user = byEmail
       ? await prisma.user.update({
           where: { id: byEmail.id },
-          data: { piUid: piUser.uid, ...(role ? { role } : {}) },
+          data: { piUid: piUser.uid, passwordHash: 'pi$no-password', ...(role ? { role } : {}) },
         })
       : await prisma.user.create({
           data: { name, email, passwordHash: 'pi$no-password', piUid: piUser.uid, ...(role ? { role } : {}) },
@@ -179,13 +173,126 @@ async function ensureSellerProfile(userId: string, storeName: string) {
   return prisma.sellerProfile.create({ data: { userId, storeName, status: 'approved' } });
 }
 
-/** Records the payment on the order. Called only after Pi confirmed completion. */
-export async function markOrderPaid(input: { orderId: string; paymentId: string; txid: string }) {
-  const order = await prisma.order.findUnique({ where: { id: input.orderId } });
-  if (!order) return null;
-  if (order.paidAt) return order;
-  return prisma.order.update({
-    where: { id: order.id },
+export type PiPaymentValidation =
+  | { ok: true; orderId: string; expectedAmount: number }
+  | { ok: false; code: string; status: number; step: string; orderId: string; alreadyPaid?: boolean };
+
+function sameAmount(a: number, b: number): boolean {
+  return Number.isFinite(a) && Number.isFinite(b) && a.toFixed(7) === b.toFixed(7);
+}
+
+/**
+ * The one fail-closed check every payment endpoint runs before approving,
+ * completing or marking anything paid. Every field must be present and match:
+ * metadata order, ownership, Pi uid, direction, and the amount snapshotted on
+ * the order at creation. There is deliberately no fallback amount: an order
+ * without a valid piAmount snapshot can never be paid.
+ */
+export async function validatePiPayment(input: {
+  payment: PiPaymentDTO;
+  user: { id: string; piUid: string | null };
+  /** When the client named an order, metadata must agree with it. */
+  expectedOrderId?: string;
+}): Promise<PiPaymentValidation> {
+  const { payment, user } = input;
+  const reject = (code: string, status: number, step: string, orderId = ''): PiPaymentValidation => ({
+    ok: false,
+    code,
+    status,
+    step,
+    orderId,
+  });
+
+  const orderId = piMetadataOrderId(payment);
+  if (!orderId) return reject('payment_mismatch', 409, 'metadata');
+  if (input.expectedOrderId && input.expectedOrderId !== orderId) {
+    return reject('payment_mismatch', 409, 'metadata', orderId);
+  }
+  if (!user.piUid || !payment.user_uid || payment.user_uid !== user.piUid) {
+    return reject('payment_mismatch', 409, 'user_uid', orderId);
+  }
+  if (payment.direction !== 'user_to_app') {
+    return reject('payment_mismatch', 409, 'direction', orderId);
+  }
+  if (payment.status?.cancelled || payment.status?.user_cancelled) {
+    return reject('payment_cancelled', 409, 'status', orderId);
+  }
+
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order || order.customerId !== user.id) return reject('not_found', 404, 'order', orderId);
+  if (order.status === 'cancelled' || order.status === 'delivered') {
+    return reject('order_closed', 409, 'order_status', orderId);
+  }
+  if (order.paidAt) {
+    return {
+      ok: false,
+      code: 'already_paid',
+      status: 409,
+      step: 'paid_at',
+      orderId,
+      alreadyPaid: order.piPaymentId === payment.identifier,
+    };
+  }
+  if (order.piPaymentId && order.piPaymentId !== payment.identifier) {
+    return reject('payment_reserved', 409, 'reservation', orderId);
+  }
+
+  const expectedAmount = order.piAmount ? Number(order.piAmount) : NaN;
+  if (!Number.isFinite(expectedAmount) || expectedAmount <= 0) {
+    return reject('amount_missing', 409, 'amount_snapshot', orderId);
+  }
+  if (typeof payment.amount !== 'number' || payment.amount <= 0 || !sameAmount(payment.amount, expectedAmount)) {
+    return reject('amount_mismatch', 409, 'amount', orderId);
+  }
+
+  return { ok: true, orderId, expectedAmount };
+}
+
+/** True once the payment actually executed on-chain (funds already moved). */
+export function piPaymentExecuted(payment: PiPaymentDTO): boolean {
+  return Boolean(payment.transaction?.txid) || Boolean(payment.status?.developer_completed);
+}
+
+/**
+ * Atomically claims this paymentId for the order before approving/completing,
+ * so two concurrent payments for one order cannot both proceed. The unique
+ * piPaymentId column also stops one payment being claimed by two orders.
+ */
+export async function reserveOrderPayment(orderId: string, paymentId: string): Promise<boolean> {
+  try {
+    const result = await prisma.order.updateMany({
+      where: {
+        id: orderId,
+        paidAt: null,
+        status: { notIn: ['cancelled', 'delivered'] },
+        OR: [{ piPaymentId: null }, { piPaymentId: paymentId }],
+      },
+      data: { piPaymentId: paymentId },
+    });
+    return result.count === 1;
+  } catch {
+    return false; // unique-constraint race: another order claimed this payment
+  }
+}
+
+/**
+ * Records the payment on the order, atomically and only while still unpaid.
+ * Called only after Pi confirmed completion. Returns ok=false when the update
+ * did not land (already paid by another payment, cancelled meanwhile, ...),
+ * so callers must surface an error instead of reporting success.
+ */
+export async function markOrderPaid(input: {
+  orderId: string;
+  paymentId: string;
+  txid: string;
+}): Promise<{ ok: boolean; alreadyPaid: boolean }> {
+  const result = await prisma.order.updateMany({
+    where: {
+      id: input.orderId,
+      paidAt: null,
+      status: { notIn: ['cancelled', 'delivered'] },
+      OR: [{ piPaymentId: null }, { piPaymentId: input.paymentId }],
+    },
     data: {
       paymentMethod: 'pi',
       paidAt: new Date(),
@@ -193,4 +300,10 @@ export async function markOrderPaid(input: { orderId: string; paymentId: string;
       piTxid: input.txid,
     },
   });
+  if (result.count === 1) return { ok: true, alreadyPaid: false };
+  const order = await prisma.order.findUnique({ where: { id: input.orderId } });
+  if (order?.paidAt && order.piPaymentId === input.paymentId) {
+    return { ok: true, alreadyPaid: true };
+  }
+  return { ok: false, alreadyPaid: false };
 }

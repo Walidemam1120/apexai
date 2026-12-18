@@ -22,7 +22,7 @@ export default async function CheckoutPage() {
 
   const products = await prisma.product.findMany({
     where: { id: { in: [...new Set(lines.map((line) => line.productId))] } },
-    include: { images: { orderBy: { position: 'asc' }, take: 1 }, seller: { include: { sellerProfile: true } } },
+    include: { images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } }, seller: { include: { sellerProfile: true } } },
   });
   const priced = priceCart(
     products.map((product) => ({

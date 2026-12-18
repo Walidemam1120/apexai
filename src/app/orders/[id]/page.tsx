@@ -5,7 +5,7 @@ import { getI18n, pick } from '@/lib/i18n';
 import { money, percent } from '@/lib/money';
 import { requireUser } from '@/lib/auth';
 import { piConfig } from '@/lib/pi';
-import { isPiOnly } from '@/lib/pi-mode';
+import { isCheckoutHeld, isPiOnly } from '@/lib/pi-mode';
 import { localizeStoreName } from '@/lib/seed-content';
 import StatusBadge from '@/components/StatusBadge';
 import PiPayButton from '@/components/PiPayButton';
@@ -49,10 +49,17 @@ export default async function OrderPage({
   const piOnly = isPiOnly();
   // The charged amount is the one snapshotted on the order when it was created,
   // so a later change of the EGP->Pi rate never moves an existing order.
-  const payAmount = piOnly && order.piAmount ? order.piAmount.toString() : pi.paymentAmount;
+  // No fallback amount: an order without a valid piAmount snapshot cannot be
+  // paid at all, and while checkout is held existing orders cannot be paid
+  // either (the payment endpoints enforce the same rules server-side).
+  const snapshotAmount = order.piAmount ? Number(order.piAmount) : NaN;
+  const payAmount = Number.isFinite(snapshotAmount) && snapshotAmount > 0 ? order.piAmount!.toString() : null;
+  const checkoutHeld = isCheckoutHeld();
   const canPayWithPi =
     pi.enabled &&
     isOwner &&
+    payAmount !== null &&
+    !checkoutHeld &&
     !order.paidAt &&
     order.status !== 'cancelled' &&
     order.status !== 'delivered';
@@ -112,7 +119,15 @@ export default async function OrderPage({
         </div>
       </div>
 
-      {canPayWithPi && (
+      {checkoutHeld && isOwner && !order.paidAt && order.status !== 'cancelled' && order.status !== 'delivered' && (
+        <div className="card mt-5 p-5">
+          <h2 className="text-sm font-extrabold text-ink-900">{t('pi_payment')}</h2>
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-400">{t('checkout_held')}</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-400">{t('checkout_held_hint')}</p>
+        </div>
+      )}
+
+      {canPayWithPi && payAmount && (
         <div className="card mt-5 p-5">
           <h2 className="text-sm font-extrabold text-ink-900">{t('pi_payment')}</h2>
           <p className="mt-1 text-[11px] leading-relaxed text-ink-400">

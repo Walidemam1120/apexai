@@ -54,7 +54,7 @@ export default async function MerchantDashboard({
     prisma.product.findMany({
       where: { sellerId: user.id },
       orderBy: { createdAt: 'desc' },
-      include: { images: { orderBy: { position: 'asc' }, take: 1 }, category: true },
+      include: { images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } }, category: true },
     }),
     getCommissionRate(),
   ]);

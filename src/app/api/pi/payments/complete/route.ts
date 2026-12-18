@@ -1,7 +1,15 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
-import { markOrderPaid, piCompletePayment, piConfig, piGetPayment, piMetadataOrderId } from '@/lib/pi';
+import { isCheckoutHeld } from '@/lib/pi-mode';
+import {
+  markOrderPaid,
+  piCompletePayment,
+  piConfig,
+  piGetPayment,
+  piPaymentExecuted,
+  reserveOrderPayment,
+  validatePiPayment,
+} from '@/lib/pi';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +26,11 @@ function fail(code: string, status: number, upstream?: number, detail: Record<st
  * Phase III of the Pi payment flow. The order is marked paid only when Pi
  * itself confirms the payment is complete and its blockchain transaction is
  * verified; a non-200 from Pi leaves the order untouched.
+ *
+ * Checkout hold: a payment that has not executed on-chain yet is a new
+ * payment and is refused while held. A payment that already executed (funds
+ * moved) is always completed and recorded, hold or not, so a Pioneer's money
+ * is never left dangling.
  */
 export async function POST(request: Request) {
   const config = piConfig();
@@ -41,15 +54,23 @@ export async function POST(request: Request) {
   if (!fetched.ok) return fail('pi_unavailable', 502, fetched.status, { step: 'get', paymentId });
 
   let payment = fetched.data;
-  const orderId = piMetadataOrderId(payment);
-  if (!orderId) return fail('payment_mismatch', 409, undefined, { step: 'metadata', paymentId });
-
-  const order = await prisma.order.findUnique({ where: { id: orderId } });
-  if (!order || order.customerId !== user.id) return fail('not_found', 404, undefined, { orderId, paymentId });
-  if (payment.user_uid && payment.user_uid !== user.piUid) {
-    return fail('payment_mismatch', 409, undefined, { step: 'user_uid', paymentId, orderId });
+  const check = await validatePiPayment({ payment, user });
+  if (!check.ok) {
+    if (check.alreadyPaid) return NextResponse.json({ ok: true, alreadyPaid: true, orderId: check.orderId });
+    return fail(check.code, check.status, undefined, { step: check.step, paymentId, orderId: check.orderId });
   }
-  if (order.paidAt) return NextResponse.json({ ok: true, alreadyPaid: true, orderId });
+  const orderId = check.orderId;
+
+  if (isCheckoutHeld() && !piPaymentExecuted(payment)) {
+    return fail('checkout_held', 503, undefined, { step: 'hold', paymentId, orderId });
+  }
+  if (payment.transaction?.txid && payment.transaction.txid !== txid) {
+    return fail('payment_mismatch', 409, undefined, { step: 'txid', paymentId, orderId });
+  }
+
+  if (!(await reserveOrderPayment(orderId, paymentId))) {
+    return fail('payment_reserved', 409, undefined, { step: 'reservation', paymentId, orderId });
+  }
 
   if (!(payment.status.developer_completed && payment.status.transaction_verified)) {
     const completed = await piCompletePayment(paymentId, txid);
@@ -64,8 +85,14 @@ export async function POST(request: Request) {
         transaction: payment.transaction,
       });
     }
+    // Re-validate what Pi returned after completion before marking paid.
+    const recheck = await validatePiPayment({ payment, user, expectedOrderId: orderId });
+    if (!recheck.ok && !recheck.alreadyPaid) {
+      return fail(recheck.code, recheck.status, undefined, { step: recheck.step, paymentId, orderId });
+    }
   }
 
-  await markOrderPaid({ orderId, paymentId, txid: payment.transaction?.txid ?? txid });
-  return NextResponse.json({ ok: true, orderId });
+  const marked = await markOrderPaid({ orderId, paymentId, txid: payment.transaction?.txid ?? txid });
+  if (!marked.ok) return fail('mark_paid_failed', 409, undefined, { step: 'mark_paid', paymentId, orderId });
+  return NextResponse.json({ ok: true, orderId, alreadyPaid: marked.alreadyPaid });
 }
